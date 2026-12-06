@@ -62,7 +62,7 @@
                     {% endif %}
             </span>
         {% endif %}
-        <span class="light wi weathericon wi-{{ current.weatherType }}{% if config.animateIcons %} wd-animate{% endif %}"></span>
+        <span class="light wi weathericon{{ current.weatherType | wdIconClasses(config.animateIcons) }}">{{ current.weatherType | wdIconInner(config.animateIcons) | safe }}</span>
         <span class="light bright">{{ current.temperature | roundValue | unit("temperature") | decimalSymbol }}</span>
         {% if config.showHumidity === "temp" %}
             <span class="medium bright">{{ humidity() }}</span>
@@ -96,8 +96,7 @@
     {% if (config.showPressure or config.pressureOnly) and pressure and not config.onlyTemp %}
         {% set arrows = {"rising-fast": "⇈", "rising": "↑", "steady": "→", "falling": "↓", "falling-fast": "⇊"} %}
         <div class="normal medium pressure">
-            <span class="wi wi-barometer dimmed"></span>
-            <span>{{ pressure.now | unit("pressure") | decimalSymbol }}</span>
+            <span>{{ pressure.now | unit("pressure") | decimalSymbol }}</span><span class="dimmed pressure-unit">{{ config.pressureUnits }}</span>
             {% if pressure.trend %}
                 <span class="pressure-trend pressure-{{ pressure.trend }}" title="{{ pressure.change | round(1) }} hPa in {{ config.pressureTrendHours }} h">{{ arrows[pressure.trend] }}</span>
                 {% if config.showPressureTrendText %}

@@ -50,7 +50,8 @@ Module.register("MMM-WeatherDeluxe", {
 		pressureFastThreshold: 3, // hPa: this much or more is rising or falling fast
 		showPressureTrendText: false, // add "rising", "falling" etc. after the arrow
 		pressureOnly: false, // with type "current": show only the pressure line
-		animateIcons: false // true: gently animate the weather icons; "current": only the big current icon
+		animateIcons: false, // true: animate the big icon of type "current" (forecast and hourly lists stay still)
+		cloudSpeed: 1 // how fast clouds and fog float across: 1 default (near clouds cross in about 33 s), 2 twice as fast, 0.5 half
 	},
 
 	// Module properties.
@@ -98,6 +99,7 @@ Module.register("MMM-WeatherDeluxe", {
 		if (!this.config.pressureUnits) {
 			this.config.pressureUnits = this.config.tempUnits === "imperial" ? "inHg" : "hPa";
 		}
+		this.config.pressureUnits = WPWeatherUtils.pressureUnitName(this.config.pressureUnits);
 
 		// Initialize the weather provider.
 		this.weatherProvider = WPWeatherProvider.initialize(this.config.weatherProvider, this);
@@ -301,13 +303,16 @@ Module.register("MMM-WeatherDeluxe", {
 				} else if (type === "humidity") {
 					formattedValue = `${value}%`;
 				} else if (type === "pressure") {
-					formattedValue = WPWeatherUtils.convertPressure(value, this.config.pressureUnits);
+					formattedValue = WPWeatherUtils.pressureNumber(value, this.config.pressureUnits);
 				} else if (type === "wind") {
 					formattedValue = WPWeatherUtils.convertWind(value, this.config.windUnits);
 				}
 				return formattedValue;
 			}.bind(this)
 		);
+
+		this.nunjucksEnvironment().addFilter("wdIconClasses", (type, animate) => WPWeatherUtils.iconClasses(type, Boolean(animate)));
+		this.nunjucksEnvironment().addFilter("wdIconInner", (type, animate) => WPWeatherUtils.iconInner(type, Boolean(animate), this.config.cloudSpeed));
 
 		this.nunjucksEnvironment().addFilter(
 			"roundValue",

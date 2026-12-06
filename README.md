@@ -50,24 +50,40 @@ All options of the built-in weather module work the same. Added options:
 | `pressureFastThreshold` | `3` | hPa: a change this big or bigger is rising or falling fast. |
 | `showPressureTrendText` | `false` | Add "rising", "falling" and so on after the arrow. |
 | `pressureOnly` | `false` | Show only the pressure line. |
-| `animateIcons` | `false` | Gently animate the weather icons. `true`: all icons (current, forecast, hourly). `"current"`: only the big current icon. |
+| `animateIcons` | `false` | Animate the big icon of `type: "current"` as a little sky (see below). Forecast and hourly lists keep still icons. |
+| `cloudSpeed` | `1` | How fast clouds and fog float across. `1`: a near cloud takes about 33 s to cross. `2` twice as fast, `0.5` half, `0.33` phosphor's own slower pace. |
 
 ## Icon animations
 
-With `animateIcons` on, the stock weather icons move a little, on slow loops:
+With `animateIcons` on, the current-weather icon becomes a little animated sky, in white only. The scenes follow the weather page of [phosphor](https://github.com/melihkoray/phosphor):
 
-| Weather | Motion |
+| Weather | Scene |
 |---|---|
-| Sun | breathes, grows about 6% and back (6 s) |
-| Clear night | glows softly (6 s) |
-| Clouds | drift 2 px side to side (8 s) |
-| Wind | sways a few degrees (4 s) |
-| Rain, showers, sleet | bob down 2 px (3 s) |
-| Snow | rocks slowly (6 s) |
-| Thunder | a short double flicker every 7 s |
-| Fog, haze, dust, smoke | fade in and out (6 s) |
+| Clear day | the sun's rays turn slowly (one turn in 50 s) |
+| Clear night | a crescent moon, twinkling stars, and a shooting star every 11 s |
+| Partly cloudy | the sun or moon stays still while clouds float across in front of it and out of view |
+| Cloudy | three layers of clouds drift right at different speeds, the far ones dimmer and slower (33, 52 and 93 s to cross at `cloudSpeed: 1`) |
+| Windy and cloudy | the same clouds, about twice as fast |
+| Windy, no clouds | thin streaks blow across |
+| Rain, showers, sleet | slanted drops fall from a cloud deck |
+| Drizzle | fewer, shorter, slower drops |
+| Snow | flakes of two sizes sway as they fall from a cloud deck |
+| Thunder | rain, plus lightning about every 4 s from any cloud, near or far, in no set order; the bolt travels with its cloud and the cloud lights up |
+| Fog, haze, dust, smoke, sandstorm | soft wisps of mist drift slowly back and forth over a faint haze; in day or night fog a dim sun or moon shows through |
 
-They are plain CSS, so they cost the Pi very little. If the system asks for reduced motion, the icons stay still.
+Every weather type the providers send has a scene, except a tornado (the stock tornado icon) and no data (`na`).
+
+Clouds are filled, with a thin lit rim, so they pass in front of the sun and moon. Things fade out at the sides of the icon instead of being cut off.
+
+They are plain CSS, so they cost the Pi very little. If the system asks for reduced motion, the scenes stay still and the rain, snow and lightning are hidden.
+
+## Examples
+
+`examples/index.html` shows the module with made-up weather: every scene, the pressure line and the options as switches. To open it, serve the module folder and visit http://localhost:8766/examples/ (it loads the icon font from the web):
+
+```bash
+cd MMM-WeatherDeluxe && python3 -m http.server 8766
+```
 
 ## The pressure arrow
 

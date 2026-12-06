@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>MMM-WeatherDeluxe examples</title>
+<!-- Same icon font and typeface as MagicMirror; the module's own CSS from this repo. -->
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/weather-icons/2.0.12/css/weather-icons.min.css">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Roboto+Condensed:wght@300;400&display=swap">
+<link rel="stylesheet" href="../MMM-WeatherDeluxe.css">
+<script src="../weatherutils.js"></script>
+<style>
+  /* The parts of MagicMirror's main.css these modules rely on. */
+  :root { --font-size: 20px; }
+  html, body { background: #000; color: #999; font-family: "Roboto Condensed", sans-serif; font-size: var(--font-size); margin: 0; }
+  body { padding: 30px 40px 60px; }
+  .dimmed { color: #666; } .normal { color: #999; } .bright { color: #fff; }
+  .xsmall { font-size: 0.75rem; line-height: 1.275; } .small { font-size: 1rem; line-height: 1.25; }
+  .medium { font-size: 1.5rem; line-height: 1.225; } .large { font-size: 3.25rem; line-height: 1; }
+  .light { font-weight: 300; }
+  .align-right { text-align: right; }
+  header.mm { text-transform: uppercase; font-size: 15px; color: #999; border-bottom: 1px solid #666; padding-bottom: 5px; margin-bottom: 10px; line-height: 15px; }
+  table { border-spacing: 0; }
+
+  /* Page chrome, not part of the module. */
+  h1 { color: #fff; font-weight: 300; font-size: 28px; margin: 0 0 6px; }
+  .intro { max-width: 820px; color: #888; font-size: 15px; line-height: 1.5; margin-bottom: 18px; }
+  .controls { display: flex; gap: 24px; flex-wrap: wrap; margin-bottom: 26px; font-size: 15px; }
+  .controls fieldset { border: 1px solid #333; border-radius: 6px; padding: 6px 12px; }
+  .controls legend { color: #ccc; padding: 0 4px; }
+  .controls label { margin-right: 10px; cursor: pointer; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(330px, 1fr)); gap: 34px 40px; }
+  .card { text-align: right; }
+  .card .note { text-align: left; font-size: 13px; color: #555; margin-top: 8px; }
+  .forecast-wrap { margin-top: 44px; display: grid; grid-template-columns: repeat(auto-fill, minmax(330px, 1fr)); gap: 40px; }
+</style>
+</head>
+<body>
+<h1>MMM-WeatherDeluxe: examples</h1>
+<p class="intro">Mock data, rendered with the same markup as the module's templates and its real CSS. Each card shows a different kind of weather and pressure trend. Use the switches to compare the animations and pressure units. Only the current-weather icon animates; the forecast and hourly lists stay still.</p>
+
+<div class="controls">
+  <fieldset><legend>animateIcons</legend>
+    <label><input type="radio" name="anim" value="false"> false</label>
+    <label><input type="radio" name="anim" value="true" checked> true</label>
+  </fieldset>
+  <fieldset><legend>cloudSpeed</legend>
+    <label><input type="radio" name="speed" value="0.33"> 0.33 (phosphor)</label>
+    <label><input type="radio" name="speed" value="0.5"> 0.5</label>
+    <label><input type="radio" name="speed" value="1" checked> 1 (default)</label>
+    <label><input type="radio" name="speed" value="2"> 2</label>
+    <label><input type="radio" name="speed" value="10"> 10 (to see it move)</label>
+  </fieldset>
+  <fieldset><legend>pressureUnits</legend>
+    <label><input type="radio" name="units" value="inHg" checked> inHg</label>
+    <label><input type="radio" name="units" value="hPa"> hPa</label>
+    <label><input type="radio" name="units" value="mmHg"> mmHg</label>
+  </fieldset>
+  <fieldset><legend>showPressureTrendText</legend>
+    <label><input type="checkbox" id="trendText"> show</label>
+  </fieldset>
+</div>
+
+<div class="grid" id="current"></div>
+<div class="forecast-wrap" id="forecast"></div>
+
+<script>
+const CURRENT = [
+  { place: "Clear and rising", icon: "day-sunny", temp: 54, feels: 51, wind: 6, dir: "NW", pressure: 1026.8, change: 3.6, sun: "sunset", sunTime: "16:24" },
+  { place: "Fair, rising a little", icon: "day-cloudy", temp: 47, feels: 44, wind: 9, dir: "W", pressure: 1019.2, change: 1.6, sun: "sunset", sunTime: "16:24" },
+  { place: "Steady overnight", icon: "night-clear", temp: 33, feels: 29, wind: 3, dir: "N", pressure: 1015.0, change: 0.3, sun: "sunrise", sunTime: "07:02" },
+  { place: "Rain coming", icon: "rain", temp: 41, feels: 37, wind: 14, dir: "SE", pressure: 1006.4, change: -1.9, sun: "sunset", sunTime: "16:24" },
+  { place: "Storm on the way", icon: "thunderstorm", temp: 58, feels: 58, wind: 22, dir: "S", pressure: 997.1, change: -4.2, sun: "sunset", sunTime: "16:24" },
+  { place: "Snow, falling fast", icon: "snow", temp: 28, feels: 19, wind: 18, dir: "NE", pressure: 1001.3, change: -3.1, sun: "sunset", sunTime: "16:24" },
+  { place: "Foggy morning", icon: "fog", temp: 39, feels: 37, wind: 2, dir: "E", pressure: 1012.6, change: -0.6, sun: "sunset", sunTime: "16:24" },
+  { place: "Partly cloudy night", icon: "night-alt-cloudy", temp: 36, feels: 33, wind: 5, dir: "SW", pressure: 1017.4, change: 0.8, sun: "sunrise", sunTime: "07:02" },
+  { place: "Drizzle", icon: "day-sprinkle", temp: 44, feels: 41, wind: 7, dir: "E", pressure: 1009.8, change: -1.2, sun: "sunset", sunTime: "16:24" },
+  { place: "Overcast", icon: "cloudy", temp: 42, feels: 39, wind: 8, dir: "N", pressure: 1013.1, change: -0.4, sun: "sunset", sunTime: "16:24" },
+  { place: "Windy and clearing", icon: "cloudy-windy", temp: 45, feels: 38, wind: 25, dir: "WNW", pressure: 1010.9, change: 2.4, sun: "sunset", sunTime: "16:24" }
+];
+const FORECAST = [
+  ["Today", "day-sunny", 54, 38], ["Tomorrow", "day-cloudy", 49, 36], ["Tue", "rain", 44, 37],
+  ["Wed", "thunderstorm", 52, 41], ["Thu", "snow", 31, 22], ["Fri", "fog", 40, 33]
+];
+const HOURLY = [["13:00", "day-sunny", 54], ["14:00", "day-sunny-overcast", 55], ["15:00", "cloudy", 53], ["16:00", "showers", 50], ["17:00", "rain", 47]];
+
+// Same logic as weatherutils.js in the module.
+function trend (change) {
+  if (change >= 3) return "rising-fast";
+  if (change >= 1) return "rising";
+  if (change <= -3) return "falling-fast";
+  if (change <= -1) return "falling";
+  return "steady";
+}
+function convertPressure (hPa, units) {
+  if (units === "inHg") return `${(hPa * 0.0295299830714).toFixed(2)} inHg`;
+  if (units === "mmHg") return `${Math.round(hPa * 0.750061683)} mmHg`;
+  return `${Math.round(hPa)} hPa`;
+}
+const ARROWS = { "rising-fast": "⇈", rising: "↑", steady: "→", falling: "↓", "falling-fast": "⇊" };
+
+function render () {
+  const anim = document.querySelector("input[name=anim]:checked").value;
+  const units = document.querySelector("input[name=units]:checked").value;
+  const text = document.getElementById("trendText").checked;
+  const animCurrent = anim === "true";
+  const speed = Number(document.querySelector("input[name=speed]:checked").value);
+  // The module's own helpers, as its templates use them; the lists stay still.
+  const icon = (type, animate, extra = "") => `<span class="${extra}wi weathericon${WPWeatherUtils.iconClasses(type, animate)}">${WPWeatherUtils.iconInner(type, animate, speed)}</span>`;
+
+  document.getElementById("current").innerHTML = CURRENT.map((w) => {
+    const t = trend(w.change);
+    return `<div class="card module MMM-WeatherDeluxe">
+      <header class="mm">Current weather · ${w.place}</header>
+      <div class="normal medium">
+        <span class="wi wi-strong-wind dimmed"></span>
+        <span>${w.wind}<sup>${w.dir}&nbsp;</sup></span>
+        <span class="wi dimmed wi-${w.sun}"></span><span>${w.sunTime}</span>
+      </div>
+      <div class="large">
+        ${icon(w.icon, animCurrent, "light ")}
+        <span class="light bright">${w.temp}°F</span>
+      </div>
+      <div class="normal medium feelslike"><span class="dimmed">Feels like ${w.feels}°F</span></div>
+      <div class="normal medium pressure">
+        <span>${WPWeatherUtils.pressureNumber(w.pressure, units)}</span><span class="dimmed pressure-unit">${WPWeatherUtils.pressureUnitName(units)}</span>
+        <span class="pressure-trend pressure-${t}" title="${w.change.toFixed(1)} hPa in 3 h">${ARROWS[t]}</span>
+        ${text ? `<span class="dimmed small">${t.replace("-", " ")}</span>` : ""}
+      </div>
+      <div class="note">${w.change > 0 ? "+" : ""}${w.change.toFixed(1)} hPa in 3 h → ${t} · icon wi-${w.icon}</div>
+    </div>`;
+  }).join("");
+
+  document.getElementById("forecast").innerHTML = `
+    <div class="module MMM-WeatherDeluxe">
+      <header class="mm">Weather forecast (type: "forecast")</header>
+      <table class="small">${FORECAST.map(([d, ic, hi, lo]) => `
+        <tr><td class="day">${d}</td>
+          <td class="bright weather-icon">${icon(ic, false)}</td>
+          <td class="align-right bright max-temp">${hi}°</td>
+          <td class="align-right min-temp">${lo}°</td></tr>`).join("")}
+      </table>
+    </div>
+    <div class="module MMM-WeatherDeluxe">
+      <header class="mm">Hourly (type: "hourly")</header>
+      <table class="small">${HOURLY.map(([h, ic, temp]) => `
+        <tr><td class="day">${h}</td>
+          <td class="bright weather-icon">${icon(ic, false)}</td>
+          <td class="align-right bright">${temp}°</td></tr>`).join("")}
+      </table>
+    </div>`;
+}
+document.querySelectorAll("input").forEach((i) => i.addEventListener("change", render));
+render();
+</script>
+</body>
+</html>

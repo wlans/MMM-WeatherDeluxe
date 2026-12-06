@@ -1,6 +1,104 @@
 const WPWeatherUtils = {
 
 	/**
+	 * Which animated sky scene animateIcons draws for a weather type, after the
+	 * weather page of phosphor: clouds drift through and out of view in layers,
+	 * rain and snow fall from a cloud deck, storms flash, fog bands slide,
+	 * a clear night twinkles. null: keep the plain icon (the sun turns on its own).
+	 * @param {string} type weather type, as in wi-<type>
+	 * @returns {string|null} storm, snow, rain, drizzle, fog, wind, cloudy, partly, night or null
+	 */
+	sceneKind (type) {
+		const t = type || "";
+		if (/sandstorm/.test(t)) return "fog";
+		if (/thunder|storm|lightning/.test(t)) return "storm";
+		if (/snow/.test(t)) return "snow";
+		if (/sprinkle/.test(t)) return "drizzle";
+		if (/rain|shower|sleet|hail/.test(t)) return "rain";
+		if (/fog|haze|dust|smoke/.test(t)) return "fog";
+		if (t === "night-clear") return "night";
+		if (t === "windy" || t === "strong-wind") return "wind";
+		if (/cloud|overcast/.test(t)) return /^(day|night)-/.test(t) ? "partly" : "cloudy";
+		return null;
+	},
+
+	/**
+	 * Inner markup of a sky scene.
+	 * @param {string} type weather type, as in wi-<type>
+	 * @param {number} speed cloudSpeed: 1 is the default pace
+	 * @returns {string} HTML, empty when the type has no scene
+	 */
+	scene (type, speed = 1) {
+		const kind = WPWeatherUtils.sceneKind(type);
+		if (!kind) return "";
+		const day = !/^night-/.test(type);
+		const cloud = (layer, next) => `<span class="wd-cloud wd-${layer}${next ? " wd-next" : ""}"></span>`;
+		const row = (layer) => cloud(layer, false) + cloud(layer, true);
+		const many = (n, cls) => Array.from({ length: n }, (_, i) => `<span class="${cls} ${cls}-${i + 1}"></span>`).join("");
+		const deck = row("far") + row("near");
+		let inner = "";
+		switch (kind) {
+			case "night":
+				inner = many(6, "wd-star") + "<span class=\"wd-shoot\"></span><span class=\"wi wi-night-clear wd-body wd-moon\"></span>";
+				break;
+			case "partly":
+				inner = (day ? "<span class=\"wi wi-day-sunny wd-body wd-sun\"></span>" : many(4, "wd-star") + "<span class=\"wi wi-night-clear wd-body wd-moon\"></span>") + row("near");
+				break;
+			case "cloudy":
+				inner = row("far") + row("mid") + row("near");
+				break;
+			case "fog": {
+				// a dim sun or moon showing through, a faint haze and soft drifting mist
+				const dim = /^day-/.test(type) ? "<span class=\"wi wi-day-sunny wd-body wd-veiled\"></span>"
+					: /^night-/.test(type) ? "<span class=\"wi wi-night-clear wd-body wd-veiled\"></span>" : "";
+				inner = dim + "<span class=\"wd-haze\"></span>" + many(6, "wd-band");
+				break;
+			}
+			case "wind":
+				inner = many(5, "wd-gust");
+				break;
+			case "drizzle":
+				inner = many(5, "wd-drop") + deck;
+				break;
+			case "rain":
+				inner = many(9, "wd-drop") + deck;
+				break;
+			case "snow":
+				inner = many(8, "wd-flake") + deck;
+				break;
+			case "storm":
+				// every cloud, far or near, carries a bolt that travels with it
+				inner = many(9, "wd-drop") + deck.replace(/<span class="wd-cloud([^"]*)"><\/span>/g, "<span class=\"wd-cloud$1\"><span class=\"wd-bolt\"></span></span>");
+				break;
+		}
+		const windy = /wind/.test(type) ? " wd-windy" : "";
+		const pace = Number(speed) > 0 && Number(speed) !== 1 ? ` style="--wd-speed: ${Number(speed)}"` : "";
+		return `<span class="wd-sky wd-${kind}${windy}"${pace}>${inner}</span>`;
+	},
+
+	/**
+	 * Classes for a weather icon span.
+	 * @param {string} type weather type, as in wi-<type>
+	 * @param {boolean} animate whether this icon is animated
+	 * @returns {string} classes to add, with a leading space
+	 */
+	iconClasses (type, animate) {
+		if (animate && WPWeatherUtils.sceneKind(type)) return " wd-scene";
+		return ` wi-${type}${animate ? " wd-animate" : ""}`;
+	},
+
+	/**
+	 * Inner markup for a weather icon span: the sky scene, or nothing.
+	 * @param {string} type weather type, as in wi-<type>
+	 * @param {boolean} animate whether this icon is animated
+	 * @param {number} speed cloudSpeed: 1 is the default pace
+	 * @returns {string} HTML
+	 */
+	iconInner (type, animate, speed = 1) {
+		return animate ? WPWeatherUtils.scene(type, speed) : "";
+	},
+
+	/**
 	 * Value of a series at a time, interpolated between the two nearest points.
 	 * @param {number[]} times unix seconds, ascending
 	 * @param {number[]} values the series
@@ -42,14 +140,33 @@ const WPWeatherUtils = {
 	 * @returns {string} the value with its unit
 	 */
 	convertPressure (hPa, units) {
+		return `${WPWeatherUtils.pressureNumber(hPa, units)} ${WPWeatherUtils.pressureUnitName(units)}`;
+	},
+
+	/**
+	 * Pressure in hPa to the given units, the number only.
+	 * @param {number} hPa pressure
+	 * @param {string} units "hPa", "inHg" or "mmHg"
+	 * @returns {string} the number
+	 */
+	pressureNumber (hPa, units) {
 		switch (units) {
 			case "inHg":
-				return `${(hPa * 0.0295299830714).toFixed(2)} inHg`;
+				return (hPa * 0.0295299830714).toFixed(2);
 			case "mmHg":
-				return `${Math.round(hPa * 0.750061683)} mmHg`;
+				return String(Math.round(hPa * 0.750061683));
 			default:
-				return `${Math.round(hPa)} hPa`;
+				return String(Math.round(hPa));
 		}
+	},
+
+	/**
+	 * The name of a pressure unit as shown.
+	 * @param {string} units "hPa", "inHg" or "mmHg"
+	 * @returns {string} the unit
+	 */
+	pressureUnitName (units) {
+		return units === "inHg" || units === "mmHg" ? units : "hPa";
 	},
 
 	/**
