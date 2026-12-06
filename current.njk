@@ -62,7 +62,7 @@
                     {% endif %}
             </span>
         {% endif %}
-        <span class="light wi weathericon wi-{{ current.weatherType }}"></span>
+        <span class="light wi weathericon wi-{{ current.weatherType }}{% if config.animateIcons %} wd-animate{% endif %}"></span>
         <span class="light bright">{{ current.temperature | roundValue | unit("temperature") | decimalSymbol }}</span>
         {% if config.showHumidity === "temp" %}
             <span class="medium bright">{{ humidity() }}</span>

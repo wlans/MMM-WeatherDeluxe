@@ -50,6 +50,24 @@ All options of the built-in weather module work the same. Added options:
 | `pressureFastThreshold` | `3` | hPa: a change this big or bigger is rising or falling fast. |
 | `showPressureTrendText` | `false` | Add "rising", "falling" and so on after the arrow. |
 | `pressureOnly` | `false` | Show only the pressure line. |
+| `animateIcons` | `false` | Gently animate the weather icons. `true`: all icons (current, forecast, hourly). `"current"`: only the big current icon. |
+
+## Icon animations
+
+With `animateIcons` on, the stock weather icons move a little, on slow loops:
+
+| Weather | Motion |
+|---|---|
+| Sun | breathes, grows about 6% and back (6 s) |
+| Clear night | glows softly (6 s) |
+| Clouds | drift 2 px side to side (8 s) |
+| Wind | sways a few degrees (4 s) |
+| Rain, showers, sleet | bob down 2 px (3 s) |
+| Snow | rocks slowly (6 s) |
+| Thunder | a short double flicker every 7 s |
+| Fog, haze, dust, smoke | fade in and out (6 s) |
+
+They are plain CSS, so they cost the Pi very little. If the system asks for reduced motion, the icons stay still.
 
 ## The pressure arrow
 

@@ -49,7 +49,8 @@ Module.register("MMM-WeatherDeluxe", {
 		pressureSteadyThreshold: 1, // hPa: a smaller change either way is steady
 		pressureFastThreshold: 3, // hPa: this much or more is rising or falling fast
 		showPressureTrendText: false, // add "rising", "falling" etc. after the arrow
-		pressureOnly: false // with type "current": show only the pressure line
+		pressureOnly: false, // with type "current": show only the pressure line
+		animateIcons: false // true: gently animate the weather icons; "current": only the big current icon
 	},
 
 	// Module properties.

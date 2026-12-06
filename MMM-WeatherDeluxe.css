@@ -60,3 +60,106 @@
 .MMM-WeatherDeluxe .pressure-steady {
   opacity: 0.5;
 }
+
+/*
+ * animateIcons: gentle motion for the weather icons.
+ * Each keeps the base translate(0, -3px) of .weathericon.
+ */
+.MMM-WeatherDeluxe .wd-animate {
+  transform-origin: 50% 50%;
+  will-change: transform, opacity;
+}
+
+/* Clouds drift a little sideways. */
+.MMM-WeatherDeluxe .wd-animate[class*="cloud"],
+.MMM-WeatherDeluxe .wd-animate.wi-day-sunny-overcast {
+  animation: wd-drift 8s ease-in-out infinite alternate;
+}
+
+/* Wind sways. */
+.MMM-WeatherDeluxe .wd-animate[class*="wind"] {
+  animation: wd-sway 4s ease-in-out infinite alternate;
+}
+
+/* Rain, showers and sleet bob down and up. */
+.MMM-WeatherDeluxe .wd-animate[class*="rain"],
+.MMM-WeatherDeluxe .wd-animate[class*="shower"],
+.MMM-WeatherDeluxe .wd-animate[class*="sprinkle"],
+.MMM-WeatherDeluxe .wd-animate[class*="sleet"] {
+  animation: wd-bob 3s ease-in-out infinite;
+}
+
+/* Snow rocks slowly. */
+.MMM-WeatherDeluxe .wd-animate[class*="snow"] {
+  animation: wd-rock 6s ease-in-out infinite alternate;
+}
+
+/* Thunder: a short flicker now and then. */
+.MMM-WeatherDeluxe .wd-animate[class*="thunder"],
+.MMM-WeatherDeluxe .wd-animate[class*="storm"] {
+  animation: wd-flicker 7s linear infinite;
+}
+
+/* Fog, haze, dust and smoke fade in and out. */
+.MMM-WeatherDeluxe .wd-animate[class*="fog"],
+.MMM-WeatherDeluxe .wd-animate[class*="haze"],
+.MMM-WeatherDeluxe .wd-animate.wi-dust,
+.MMM-WeatherDeluxe .wd-animate.wi-smoke {
+  animation: wd-fade 6s ease-in-out infinite alternate;
+}
+
+/* Sun and clear night breathe. */
+.MMM-WeatherDeluxe .wd-animate.wi-day-sunny,
+.MMM-WeatherDeluxe .wd-animate.wi-hot {
+  animation: wd-breathe 6s ease-in-out infinite alternate;
+}
+
+.MMM-WeatherDeluxe .wd-animate.wi-night-clear {
+  animation: wd-glow 6s ease-in-out infinite alternate;
+}
+
+@keyframes wd-drift {
+  from { transform: translate(-2px, -3px); }
+  to { transform: translate(2px, -3px); }
+}
+
+@keyframes wd-sway {
+  from { transform: translate(-1px, -3px) rotate(-3deg); }
+  to { transform: translate(1px, -3px) rotate(3deg); }
+}
+
+@keyframes wd-bob {
+  0%, 100% { transform: translate(0, -3px); }
+  50% { transform: translate(0, -1px); }
+}
+
+@keyframes wd-rock {
+  from { transform: translate(0, -3px) rotate(-5deg); }
+  to { transform: translate(0, -3px) rotate(5deg); }
+}
+
+@keyframes wd-flicker {
+  0%, 88%, 92%, 96%, 100% { opacity: 1; }
+  90%, 94% { opacity: 0.45; }
+}
+
+@keyframes wd-fade {
+  from { opacity: 1; }
+  to { opacity: 0.6; }
+}
+
+@keyframes wd-breathe {
+  from { transform: translate(0, -3px) scale(1); }
+  to { transform: translate(0, -3px) scale(1.06); }
+}
+
+@keyframes wd-glow {
+  from { opacity: 1; }
+  to { opacity: 0.75; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .MMM-WeatherDeluxe .wd-animate {
+    animation: none !important;
+  }
+}
