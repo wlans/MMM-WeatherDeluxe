@@ -1,0 +1,359 @@
+/* global WPWeatherProvider, WPWeatherUtils, formatTime, performWebRequest */
+
+Module.register("MMM-WeatherDeluxe", {
+	// Default module config.
+	defaults: {
+		weatherProvider: "openmeteo",
+		roundTemp: false,
+		type: "current", // current, forecast, daily (equivalent to forecast), hourly (only with OpenWeatherMap /onecall endpoint)
+		lang: config.language,
+		units: config.units,
+		tempUnits: config.units,
+		windUnits: config.units,
+		timeFormat: config.timeFormat,
+		updateInterval: 10 * 60 * 1000, // every 10 minutes
+		animationSpeed: 1000,
+		showFeelsLike: true,
+		showHumidity: "none", // this is now a string; see current.njk
+		showIndoorHumidity: false,
+		showIndoorTemperature: false,
+		allowOverrideNotification: false,
+		showPeriod: true,
+		showPeriodUpper: false,
+		showPrecipitationAmount: false,
+		showPrecipitationProbability: false,
+		showUVIndex: false,
+		showSun: true,
+		showWindDirection: true,
+		showWindDirectionAsArrow: false,
+		degreeLabel: false,
+		decimalSymbol: ".",
+		maxNumberOfDays: 5,
+		maxEntries: 5,
+		ignoreToday: false,
+		fade: true,
+		fadePoint: 0.25, // Start on 1/4th of the list.
+		initialLoadDelay: 0, // 0 seconds delay
+		appendLocationNameToHeader: true,
+		calendarClass: "calendar",
+		tableClass: "small",
+		onlyTemp: false,
+		colored: false,
+		absoluteDates: false,
+		hourlyForecastIncrements: 1,
+		showPressure: true, // sea-level pressure with a trend arrow, on type "current"
+		pressureLat: null, // where to read the pressure; null: the lat of the weather config
+		pressureLon: null, // null: the lon of the weather config
+		pressureUnits: null, // "hPa", "inHg" or "mmHg"; null: inHg with imperial tempUnits, hPa otherwise
+		pressureTrendHours: 3, // compare with this many hours ago
+		pressureSteadyThreshold: 1, // hPa: a smaller change either way is steady
+		pressureFastThreshold: 3, // hPa: this much or more is rising or falling fast
+		showPressureTrendText: false, // add "rising", "falling" etc. after the arrow
+		pressureOnly: false // with type "current": show only the pressure line
+	},
+
+	// Module properties.
+	weatherProvider: null,
+
+	// Can be used by the provider to display location of event if nothing else is specified
+	firstEvent: null,
+
+	// Define required scripts.
+	getStyles () {
+		return ["font-awesome.css", "weather-icons.css", this.file("MMM-WeatherDeluxe.css")];
+	},
+
+	// Return the scripts that are necessary for the weather module.
+	getScripts () {
+		return ["moment.js", this.file("weatherutils.js"), this.file("weatherobject.js"), this.file("providers/overrideWrapper.js"), this.file("weatherprovider.js"), "suncalc.js", this.file(`providers/${this.config.weatherProvider.toLowerCase()}.js`)];
+	},
+
+	// Override getHeader method.
+	getHeader () {
+		if (this.config.appendLocationNameToHeader && this.weatherProvider) {
+			if (this.data.header) return `${this.data.header} ${this.weatherProvider.fetchedLocation()}`;
+			else return this.weatherProvider.fetchedLocation();
+		}
+
+		return this.data.header ? this.data.header : "";
+	},
+
+	// Start the weather module.
+	start () {
+		moment.locale(this.config.lang);
+
+		if (this.config.useKmh) {
+			Log.warn("Your are using the deprecated config values 'useKmh'. Please switch to windUnits!");
+			this.windUnits = "kmh";
+		} else if (this.config.useBeaufort) {
+			Log.warn("Your are using the deprecated config values 'useBeaufort'. Please switch to windUnits!");
+			this.windUnits = "beaufort";
+		}
+		if (typeof this.config.showHumidity === "boolean") {
+			Log.warn("[weather] Deprecation warning: Please consider updating showHumidity to the new style (config string).");
+			this.config.showHumidity = this.config.showHumidity ? "wind" : "none";
+		}
+
+		if (!this.config.pressureUnits) {
+			this.config.pressureUnits = this.config.tempUnits === "imperial" ? "inHg" : "hPa";
+		}
+
+		// Initialize the weather provider.
+		this.weatherProvider = WPWeatherProvider.initialize(this.config.weatherProvider, this);
+
+		// Let the weather provider know we are starting.
+		this.weatherProvider.start();
+
+		// Add custom filters
+		this.addFilters();
+
+		// Schedule the first update.
+		this.scheduleUpdate(this.config.initialLoadDelay);
+	},
+
+	// Override notification handler.
+	notificationReceived (notification, payload, sender) {
+		if (notification === "CALENDAR_EVENTS") {
+			const senderClasses = sender.data.classes.toLowerCase().split(" ");
+			if (senderClasses.indexOf(this.config.calendarClass.toLowerCase()) !== -1) {
+				this.firstEvent = null;
+				for (let event of payload) {
+					if (event.location || event.geo) {
+						this.firstEvent = event;
+						Log.debug("First upcoming event with location: ", event);
+						break;
+					}
+				}
+			}
+		} else if (notification === "INDOOR_TEMPERATURE") {
+			this.indoorTemperature = this.roundValue(payload);
+			this.updateDom(300);
+		} else if (notification === "INDOOR_HUMIDITY") {
+			this.indoorHumidity = this.roundValue(payload);
+			this.updateDom(300);
+		} else if (notification === "CURRENT_WEATHER_OVERRIDE" && this.config.allowOverrideNotification) {
+			this.weatherProvider.notificationReceived(payload);
+		}
+	},
+
+	// Select the template depending on the display type.
+	getTemplate () {
+		switch (this.config.type.toLowerCase()) {
+			case "current":
+				return "current.njk";
+			case "hourly":
+				return "hourly.njk";
+			case "daily":
+			case "forecast":
+				return "forecast.njk";
+			//Make the invalid values use the "Loading..." from forecast
+			default:
+				return "forecast.njk";
+		}
+	},
+
+	// Add all the data to the template.
+	getTemplateData () {
+		const currentData = this.weatherProvider.currentWeather();
+		const pressureData = this.config.type.toLowerCase() === "current" ? this.pressure : null;
+		const forecastData = this.weatherProvider.weatherForecast();
+
+		// Skip some hourly forecast entries if configured
+		const hourlyData = this.weatherProvider.weatherHourly()?.filter((e, i) => (i + 1) % this.config.hourlyForecastIncrements === this.config.hourlyForecastIncrements - 1);
+
+		return {
+			config: this.config,
+			current: currentData,
+			pressure: pressureData,
+			forecast: forecastData,
+			hourly: hourlyData,
+			indoor: {
+				humidity: this.indoorHumidity,
+				temperature: this.indoorTemperature
+			}
+		};
+	},
+
+	// What to do when the weather provider has new information available?
+	updateAvailable () {
+		Log.log("[MMM-WeatherDeluxe] New weather information available.");
+		this.updateDom(0);
+		this.scheduleUpdate();
+
+		if (this.weatherProvider.currentWeather()) {
+			this.sendNotification("CURRENTWEATHER_TYPE", { type: this.weatherProvider.currentWeather().weatherType.replace("-", "_") });
+		}
+
+		const notificationPayload = {
+			currentWeather: this.config.units === "imperial"
+				? WPWeatherUtils.convertWeatherObjectToImperial(this.weatherProvider?.currentWeatherObject?.simpleClone()) ?? null
+				: this.weatherProvider?.currentWeatherObject?.simpleClone() ?? null,
+			forecastArray: this.config.units === "imperial"
+				? this.weatherProvider?.weatherForecastArray?.map((ar) => WPWeatherUtils.convertWeatherObjectToImperial(ar.simpleClone())) ?? []
+				: this.weatherProvider?.weatherForecastArray?.map((ar) => ar.simpleClone()) ?? [],
+			hourlyArray: this.config.units === "imperial"
+				? this.weatherProvider?.weatherHourlyArray?.map((ar) => WPWeatherUtils.convertWeatherObjectToImperial(ar.simpleClone())) ?? []
+				: this.weatherProvider?.weatherHourlyArray?.map((ar) => ar.simpleClone()) ?? [],
+			pressure: this.pressure ?? null,
+			locationName: this.weatherProvider?.fetchedLocationName,
+			providerName: this.weatherProvider.providerName
+		};
+
+		this.sendNotification("WEATHER_UPDATED", notificationPayload);
+	},
+
+	scheduleUpdate (delay = null) {
+		let nextLoad = this.config.updateInterval;
+		if (delay !== null && delay >= 0) {
+			nextLoad = delay;
+		}
+
+		setTimeout(() => {
+			switch (this.config.type.toLowerCase()) {
+				case "current":
+					this.weatherProvider.fetchCurrentWeather();
+					this.fetchPressure();
+					break;
+				case "hourly":
+					this.weatherProvider.fetchWeatherHourly();
+					break;
+				case "daily":
+				case "forecast":
+					this.weatherProvider.fetchWeatherForecast();
+					break;
+				default:
+					Log.error(`Invalid type ${this.config.type} configured (must be one of 'current', 'hourly', 'daily' or 'forecast')`);
+			}
+		}, nextLoad);
+	},
+
+	/*
+	 * Sea-level pressure now and its change over the last pressureTrendHours hours,
+	 * from Open-Meteo (free, no key) at pressureLat/pressureLon, or lat/lon.
+	 * Independent of the weather provider, so it works with all of them.
+	 */
+	fetchPressure () {
+		const lat = this.config.pressureLat ?? this.config.lat;
+		const lon = this.config.pressureLon ?? this.config.lon;
+		if (!this.config.showPressure && !this.config.pressureOnly) return;
+		if (lat === undefined || lat === null || lon === undefined || lon === null) {
+			if (!this.pressureWarned) {
+				Log.warn("[MMM-WeatherDeluxe] No lat/lon in the config: set pressureLat and pressureLon to show the pressure.");
+				this.pressureWarned = true;
+			}
+			return;
+		}
+		const hours = this.config.pressureTrendHours;
+		const url = `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}`
+			+ `&timeformat=unixtime&timezone=auto&current=pressure_msl&hourly=pressure_msl&past_hours=${hours + 1}&forecast_hours=1`;
+		performWebRequest(url, "json")
+			.then((data) => {
+				const now = data?.current?.pressure_msl;
+				if (typeof now !== "number") return;
+				const past = WPWeatherUtils.valueAt(data?.hourly?.time, data?.hourly?.pressure_msl, data?.current?.time - hours * 3600);
+				const change = typeof past === "number" ? now - past : null;
+				this.pressure = {
+					now,
+					change,
+					trend: WPWeatherUtils.pressureTrend(change, this.config.pressureSteadyThreshold, this.config.pressureFastThreshold)
+				};
+				this.updateDom(this.config.animationSpeed);
+			})
+			.catch((error) => Log.error("[MMM-WeatherDeluxe] Could not load pressure ... ", error));
+	},
+
+	roundValue (temperature) {
+		const decimals = this.config.roundTemp ? 0 : 1;
+		const roundValue = parseFloat(temperature).toFixed(decimals);
+		return roundValue === "-0" ? 0 : roundValue;
+	},
+
+	addFilters () {
+		this.nunjucksEnvironment().addFilter(
+			"formatTime",
+			function (date) {
+				return formatTime(this.config, date);
+			}.bind(this)
+		);
+
+		this.nunjucksEnvironment().addFilter(
+			"unit",
+			function (value, type, valueUnit) {
+				let formattedValue;
+				if (type === "temperature") {
+					formattedValue = `${this.roundValue(WPWeatherUtils.convertTemp(value, this.config.tempUnits))}°`;
+					if (this.config.degreeLabel) {
+						if (this.config.tempUnits === "metric") {
+							formattedValue += "C";
+						} else if (this.config.tempUnits === "imperial") {
+							formattedValue += "F";
+						} else {
+							formattedValue += "K";
+						}
+					}
+				} else if (type === "precip") {
+					if (value === null || isNaN(value)) {
+						formattedValue = "";
+					} else {
+						formattedValue = WPWeatherUtils.convertPrecipitationUnit(value, valueUnit, this.config.units);
+					}
+				} else if (type === "humidity") {
+					formattedValue = `${value}%`;
+				} else if (type === "pressure") {
+					formattedValue = WPWeatherUtils.convertPressure(value, this.config.pressureUnits);
+				} else if (type === "wind") {
+					formattedValue = WPWeatherUtils.convertWind(value, this.config.windUnits);
+				}
+				return formattedValue;
+			}.bind(this)
+		);
+
+		this.nunjucksEnvironment().addFilter(
+			"roundValue",
+			function (value) {
+				return this.roundValue(value);
+			}.bind(this)
+		);
+
+		this.nunjucksEnvironment().addFilter(
+			"decimalSymbol",
+			function (value) {
+				return value.toString().replace(/\./g, this.config.decimalSymbol);
+			}.bind(this)
+		);
+
+		this.nunjucksEnvironment().addFilter(
+			"calcNumSteps",
+			function (forecast) {
+				return Math.min(forecast.length, this.config.maxNumberOfDays);
+			}.bind(this)
+		);
+
+		this.nunjucksEnvironment().addFilter(
+			"calcNumEntries",
+			function (dataArray) {
+				return Math.min(dataArray.length, this.config.maxEntries);
+			}.bind(this)
+		);
+
+		this.nunjucksEnvironment().addFilter(
+			"opacity",
+			function (currentStep, numSteps) {
+				if (this.config.fade && this.config.fadePoint < 1) {
+					if (this.config.fadePoint < 0) {
+						this.config.fadePoint = 0;
+					}
+					const startingPoint = numSteps * this.config.fadePoint;
+					const numFadesteps = numSteps - startingPoint;
+					if (currentStep >= startingPoint) {
+						return 1 - (currentStep - startingPoint) / numFadesteps;
+					} else {
+						return 1;
+					}
+				} else {
+					return 1;
+				}
+			}.bind(this)
+		);
+	}
+});

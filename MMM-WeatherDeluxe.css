@@ -1,0 +1,62 @@
+.MMM-WeatherDeluxe .weathericon,
+.MMM-WeatherDeluxe .fa-home {
+  font-size: 75%;
+  line-height: 65px;
+  display: inline-block;
+  transform: translate(0, -3px);
+}
+
+.MMM-WeatherDeluxe .humidity-icon {
+  padding-right: 4px;
+}
+
+.MMM-WeatherDeluxe .humidity-padding {
+  padding-bottom: 6px;
+}
+
+.MMM-WeatherDeluxe .day {
+  padding-left: 0;
+  padding-right: 25px;
+}
+
+.MMM-WeatherDeluxe .weather-icon {
+  padding-right: 30px;
+  text-align: center;
+}
+
+.MMM-WeatherDeluxe .min-temp {
+  padding-left: 20px;
+  padding-right: 0;
+}
+
+.MMM-WeatherDeluxe .precipitation-amount,
+.MMM-WeatherDeluxe .precipitation-prob,
+.MMM-WeatherDeluxe .uv-index {
+  padding-left: 20px;
+  padding-right: 0;
+}
+
+.MMM-WeatherDeluxe tr .weathericon {
+  line-height: 25px;
+}
+
+.MMM-WeatherDeluxe tr.colored .min-temp {
+  color: #bcddff;
+}
+
+.MMM-WeatherDeluxe tr.colored .max-temp {
+  color: #ff8e99;
+}
+
+.MMM-WeatherDeluxe .pressure .wi-barometer {
+  padding-right: 4px;
+}
+
+.MMM-WeatherDeluxe .pressure-trend {
+  padding-left: 6px;
+  font-weight: bold;
+}
+
+.MMM-WeatherDeluxe .pressure-steady {
+  opacity: 0.5;
+}
