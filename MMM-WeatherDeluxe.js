@@ -260,7 +260,13 @@ Module.register("MMM-WeatherDeluxe", {
 					change,
 					trend: WPWeatherUtils.pressureTrend(change, this.config.pressureSteadyThreshold, this.config.pressureFastThreshold)
 				};
-				this.updateDom(this.config.animationSpeed);
+				/*
+				 * Redraw only once the weather is in; the weather's own redraw shows the pressure
+				 * otherwise. And without a fade: MagicMirror builds the new content when the
+				 * redraw starts, so a faded redraw that began before the weather arrived would
+				 * land after it and put "Loading …" back.
+				 */
+				if (this.weatherProvider?.currentWeather()) this.updateDom(0);
 			})
 			.catch((error) => Log.error("[MMM-WeatherDeluxe] Could not load pressure ... ", error));
 	},
