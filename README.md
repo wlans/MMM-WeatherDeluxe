@@ -48,13 +48,13 @@ All options of the built-in weather module work the same. Added options:
 | `pressureTrendHours` | `3` | Compare with this many hours ago. |
 | `pressureSteadyThreshold` | `1` | hPa: a smaller change either way counts as steady. |
 | `pressureFastThreshold` | `3` | hPa: a change this big or bigger is rising or falling fast. |
-| `showPressureTrendText` | `false` | Add "rising", "falling" and so on after the arrow. |
+| `showPressureTrendText` | `false` | Add "rising", "falling" and so on after the arrow (left out while the RAPID badge shows, which says the same). |
 | `pressureTrendDisplay` | `"simple"` | How to show the trend: `"simple"` (five arrows), `"advanced"` (nine patterns, see below) or `"chart"` (a small graph of the readings). |
 | `showPressureChange` | `true` | Show the change after the arrow, in `pressureUnits`, e.g. `+1.2/3h`. |
 | `showPressureDescription` | `false` | A line under the pressure naming the pattern, e.g. "Rising more slowly". |
 | `showPressureInterpretation` | `false` | A short, cautious note on what the pattern can mean. |
 | `pressureResolution` | `"15min"` | `"15min"`: Open-Meteo's 15-minute values (falls back to hourly when they don't come back). `"hourly"`: hourly values only, as before. |
-| `showPressureRapid` | `true` | Show RISING RAPIDLY or FALLING RAPIDLY after the arrow when the pressure changed 2.03 hPa (0.06 inHg) or more in the last hour, the US observing rule. |
+| `showPressureRapid` | `true` | Show a small ▲ RAPID or ▼ RAPID badge after the change when the pressure changed 2.03 hPa (0.06 inHg) or more in the last hour, the US observing rule. |
 | `pressureOnly` | `false` | Show only the pressure line. |
 | `animateIcons` | `false` | Animate the big icon of `type: "current"` as a little sky (see below). Forecast and hourly lists keep still icons. |
 | `cloudSpeed` | `1` | How fast clouds and fog float across. `1`: a near cloud takes about 33 s to cross. `2` twice as fast, `0.5` half, `0.33` phosphor's own slower pace. |
@@ -100,7 +100,7 @@ The trend is worked out in `pressuretendency.js`, apart from the display. It fol
 - **Same, higher or lower**: as in a WMO report, the pressure is "the same" only when the change is under 0.1 hPa, the data's resolution. There is no wider steady band for the code: +0.3 hPa is code 2, rising.
 - **Shape**: a curve (quadratic, least squares) through the readings. Its slope at the start and at the end of the window shows whether the pressure sped up or slowed down. A reversal needs a dip or peak in the readings themselves, with at least 0.3 hPa (15-minute data) or 0.5 hPa (hourly) on both sides.
 - **Unsteady**: a curve bends only once. If the last hour of readings goes against it (down, up and down again), the pattern is reported as the WMO reports an unsteady trace: by the net change only (2 or 7, "rising/falling, unsteadily").
-- **Rapid** (US rule): 2.03 hPa (0.06 inHg) or more in the last hour shows RISING RAPIDLY or FALLING RAPIDLY, and the simple arrow becomes ⇈ or ⇊. Hourly data can miss it: it needs readings within the hour.
+- **Rapid** (US rule): 2.03 hPa (0.06 inHg) or more in the last hour shows a ▲ RAPID or ▼ RAPID badge, and the simple arrow becomes ⇈ or ⇊. Hourly data can miss it: it needs readings within the hour.
 - **Missing readings** are skipped. With fewer than three readings, or less than 60 % of the window covered, it falls back to a straight line (rising, same or falling only). With fewer than two, or less than half the window, no trend is shown.
 
 ### `pressureTrendDisplay: "simple"` (the default)

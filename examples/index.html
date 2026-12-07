@@ -143,7 +143,7 @@ function pressureFrom (now, rs, units) {
     description: WPPressureTendency.SHAPES[result.shape] || info.description,
     interpretation: WPPressureTendency.interpretation(result),
     changeText: WPWeatherUtils.pressureChangeText(result.change, units),
-    rapidText: result.rapid ? `${result.rapid} rapidly` : "",
+    rapidText: result.rapid ? `${result.rapid === "rising" ? "▲" : "▼"} rapid` : "",
     chart: WPPressureTendency.chartSvg(rs, 3)
   });
 }
@@ -158,7 +158,7 @@ function pressureLine (pr, units, o) {
       <span>${WPWeatherUtils.pressureNumber(pr.now, units)}</span><span class="dimmed pressure-unit">${WPWeatherUtils.pressureUnitName(units)}</span>
       ${mark}
       ${o.change ? `<span class="dimmed small pressure-change">${pr.changeText}<span class="pressure-change-hours">/3h</span></span>` : ""}
-      ${o.text ? `<span class="dimmed small">${pr.trend.replace("-", " ")}</span>` : ""}
+      ${o.text && !(o.rapid && pr.rapid) ? `<span class="dimmed small">${pr.trend.replace("-", " ")}</span>` : ""}
       ${o.rapid && pr.rapid ? `<span class="small bright pressure-rapid">${pr.rapidText}</span>` : ""}
     </div>
     ${o.desc ? `<div class="dimmed small pressure-description">${pr.description}</div>` : ""}

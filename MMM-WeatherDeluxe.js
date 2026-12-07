@@ -315,7 +315,7 @@ Module.register("MMM-WeatherDeluxe", {
 			wmo: info.wmo,
 			interpretation: WPPressureTendency.interpretation(result),
 			changeText: WPWeatherUtils.pressureChangeText(result.change, this.config.pressureUnits),
-			rapidText: result.rapid ? `${result.rapid} rapidly` : "",
+			rapidText: result.rapid ? `${result.rapid === "rising" ? "▲" : "▼"} rapid` : "",
 			history: WPPressureTendency.clean(readings, hours).filter((r) => r.t >= -hours),
 			chart: this.config.pressureTrendDisplay === "chart" ? WPPressureTendency.chartSvg(readings, hours) : ""
 		});

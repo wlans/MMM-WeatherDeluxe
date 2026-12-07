@@ -68,10 +68,19 @@
   letter-spacing: -0.12em;
 }
 
+/* Rapid: a short badge that never breaks across lines. */
 .MMM-WeatherDeluxe .pressure-rapid {
   padding-left: 6px;
+  font-size: 70%;
   text-transform: uppercase;
-  letter-spacing: 0.04em;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+}
+
+/* Keep each piece of the pressure line whole: if the column is narrow,
+ * the line wraps between pieces, not inside them. */
+.MMM-WeatherDeluxe .pressure > span {
+  white-space: nowrap;
 }
 
 .MMM-WeatherDeluxe .pressure-change {

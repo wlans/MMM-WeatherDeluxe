@@ -109,11 +109,11 @@
                 {% if config.showPressureChange and pressure.changeText %}
                     <span class="dimmed small pressure-change">{{ pressure.changeText | decimalSymbol }}<span class="pressure-change-hours">/{{ config.pressureTrendHours }}h</span></span>
                 {% endif %}
-                {% if config.showPressureTrendText %}
+                {% if config.showPressureTrendText and not (config.showPressureRapid and pressure.rapid) %}
                     <span class="dimmed small">{{ pressure.trend | replace("-", " ") }}</span>
                 {% endif %}
                 {% if config.showPressureRapid and pressure.rapid %}
-                    <span class="small bright pressure-rapid" title="{{ pressure.lastHour | round(1) }} hPa in the last hour">{{ pressure.rapidText }}</span>
+                    <span class="small bright pressure-rapid" title="Pressure {{ pressure.rapid }} rapidly: {{ pressure.lastHour | round(1) }} hPa in the last hour">{{ pressure.rapidText }}</span>
                 {% endif %}
             {% endif %}
         </div>
