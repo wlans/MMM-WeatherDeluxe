@@ -98,12 +98,31 @@
         <div class="normal medium pressure">
             <span>{{ pressure.now | unit("pressure") | decimalSymbol }}</span><span class="dimmed pressure-unit">{{ config.pressureUnits }}</span>
             {% if pressure.trend %}
-                <span class="pressure-trend pressure-{{ pressure.trend }}" title="{{ pressure.change | round(1) }} hPa in {{ config.pressureTrendHours }} h">{{ arrows[pressure.trend] }}</span>
+                {% set tip = (pressure.description or "") + " · " + (pressure.change | round(1)) + " hPa in " + config.pressureTrendHours + " h, from " + (pressure.interval or 60) + "-minute readings" %}
+                {% if config.pressureTrendDisplay == "chart" and pressure.chart %}
+                    <span class="pressure-chart-wrap pressure-{{ pressure.trend }}" title="{{ tip }}">{{ pressure.chart | safe }}</span>
+                {% elif config.pressureTrendDisplay == "advanced" %}
+                    <span class="pressure-trend pressure-advanced pressure-code-{{ pressure.code }} pressure-{{ pressure.trend }}" title="{{ tip }} (WMO-inspired code {{ pressure.code }}: {{ pressure.wmo }})">{{ pressure.arrow }}</span>
+                {% else %}
+                    <span class="pressure-trend pressure-{{ pressure.trend }}" title="{{ tip }}">{{ arrows[pressure.trend] }}</span>
+                {% endif %}
+                {% if config.showPressureChange and pressure.changeText %}
+                    <span class="dimmed small pressure-change">{{ pressure.changeText | decimalSymbol }}<span class="pressure-change-hours">/{{ config.pressureTrendHours }}h</span></span>
+                {% endif %}
                 {% if config.showPressureTrendText %}
                     <span class="dimmed small">{{ pressure.trend | replace("-", " ") }}</span>
                 {% endif %}
+                {% if config.showPressureRapid and pressure.rapid %}
+                    <span class="small bright pressure-rapid" title="{{ pressure.lastHour | round(1) }} hPa in the last hour">{{ pressure.rapidText }}</span>
+                {% endif %}
             {% endif %}
         </div>
+        {% if pressure.trend and config.showPressureDescription %}
+            <div class="dimmed small pressure-description">{{ pressure.description }}</div>
+        {% endif %}
+        {% if pressure.trend and config.showPressureInterpretation %}
+            <div class="dimmed xsmall pressure-interpretation">{{ pressure.interpretation }}</div>
+        {% endif %}
     {% endif %}
     {% if config.showHumidity === "below" %}
         <span class="medium dimmed">{{ humidity() }}</span>

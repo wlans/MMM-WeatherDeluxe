@@ -1,4 +1,4 @@
-/* global WPWeatherProvider, WPWeatherUtils, formatTime, performWebRequest */
+/* global WPWeatherProvider, WPWeatherUtils, WPPressureTendency, formatTime, performWebRequest */
 
 Module.register("MMM-WeatherDeluxe", {
 	// Default module config.
@@ -49,6 +49,15 @@ Module.register("MMM-WeatherDeluxe", {
 		pressureSteadyThreshold: 1, // hPa: a smaller change either way is steady
 		pressureFastThreshold: 3, // hPa: this much or more is rising or falling fast
 		showPressureTrendText: false, // add "rising", "falling" etc. after the arrow
+		// How to show the trend: "simple" (five arrows: ⇈ ↑ → ↓ ⇊), "advanced" (nine
+		// WMO-inspired patterns, e.g. ↑↓ rising then falling, ↓→ falling more slowly),
+		// or "chart" (a small graph of the readings over pressureTrendHours).
+		pressureTrendDisplay: "simple",
+		showPressureChange: true, // the change over pressureTrendHours after the arrow, e.g. "+1.2/3h"
+		showPressureDescription: false, // a line under it naming the pattern, e.g. "Rising more slowly"
+		showPressureInterpretation: false, // a short, cautious note on what the pattern can mean
+		pressureResolution: "15min", // "15min": Open-Meteo's 15-minute values (real ones in the US and parts of Europe); "hourly": hourly only
+		showPressureRapid: true, // flag "rising rapidly" / "falling rapidly" (US rule: 2.03 hPa, 0.06 inHg, or more in the last hour)
 		pressureOnly: false, // with type "current": show only the pressure line
 		animateIcons: false, // true: animate the big icon of type "current" (forecast and hourly lists stay still)
 		cloudSpeed: 1 // how fast clouds and fog float across: 1 default (near clouds cross in about 33 s), 2 twice as fast, 0.5 half
@@ -67,7 +76,7 @@ Module.register("MMM-WeatherDeluxe", {
 
 	// Return the scripts that are necessary for the weather module.
 	getScripts () {
-		return ["moment.js", this.file("weatherutils.js"), this.file("weatherobject.js"), this.file("providers/overrideWrapper.js"), this.file("weatherprovider.js"), "suncalc.js", this.file(`providers/${this.config.weatherProvider.toLowerCase()}.js`)];
+		return ["moment.js", this.file("weatherutils.js"), this.file("pressuretendency.js"), this.file("weatherobject.js"), this.file("providers/overrideWrapper.js"), this.file("weatherprovider.js"), "suncalc.js", this.file(`providers/${this.config.weatherProvider.toLowerCase()}.js`)];
 	},
 
 	// Override getHeader method.
@@ -247,19 +256,21 @@ Module.register("MMM-WeatherDeluxe", {
 			return;
 		}
 		const hours = this.config.pressureTrendHours;
+		/*
+		 * Hourly values from before the window (to interpolate its start), plus the
+		 * current reading; and with pressureResolution "15min" the 15-minute values
+		 * too, used whenever enough of them come back.
+		 */
+		const quarter = this.config.pressureResolution === "hourly" ? ""
+			: `&minutely_15=pressure_msl&past_minutely_15=${hours * 4 + 2}&forecast_minutely_15=1`;
 		const url = `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}`
-			+ `&timeformat=unixtime&timezone=auto&current=pressure_msl&hourly=pressure_msl&past_hours=${hours + 1}&forecast_hours=1`;
+			+ `&timeformat=unixtime&timezone=auto&current=pressure_msl&hourly=pressure_msl&past_hours=${hours + 2}&forecast_hours=1${quarter}`;
 		performWebRequest(url, "json")
 			.then((data) => {
 				const now = data?.current?.pressure_msl;
-				if (typeof now !== "number") return;
-				const past = WPWeatherUtils.valueAt(data?.hourly?.time, data?.hourly?.pressure_msl, data?.current?.time - hours * 3600);
-				const change = typeof past === "number" ? now - past : null;
-				this.pressure = {
-					now,
-					change,
-					trend: WPWeatherUtils.pressureTrend(change, this.config.pressureSteadyThreshold, this.config.pressureFastThreshold)
-				};
+				const nowTime = data?.current?.time;
+				if (typeof now !== "number" || typeof nowTime !== "number") return;
+				this.pressure = this.pressureFrom(now, nowTime, data?.hourly, data?.minutely_15);
 				/*
 				 * Redraw only once the weather is in; the weather's own redraw shows the pressure
 				 * otherwise. And without a fade: MagicMirror builds the new content when the
@@ -269,6 +280,45 @@ Module.register("MMM-WeatherDeluxe", {
 				if (this.weatherProvider?.currentWeather()) this.updateDom(0);
 			})
 			.catch((error) => Log.error("[MMM-WeatherDeluxe] Could not load pressure ... ", error));
+	},
+
+	/**
+	 * The pressure, its change and tendency, from the current reading and the hourly
+	 * series. The calculation is in pressuretendency.js; this only adds what the
+	 * display needs.
+	 * @param {number} now hPa
+	 * @param {number} nowTime unix seconds
+	 * @param {{time: number[], pressure_msl: (number|null)[]}} [hourly] Open-Meteo's hourly series
+	 * @param {{time: number[], pressure_msl: (number|null)[]}} [quarter] its 15-minute series
+	 * @returns {object} { now, change, trend, code, shape, arrow, description, ... }
+	 */
+	pressureFrom (now, nowTime, hourly, quarter) {
+		const hours = this.config.pressureTrendHours;
+		const toReadings = (series) => (Array.isArray(series?.time) ? series.time : [])
+			.map((time, i) => ({ t: (time - nowTime) / 3600, p: series.pressure_msl?.[i] }))
+			.filter((r) => typeof r.p === "number" && r.t >= -hours - 1 && r.t <= 0.01);
+		// The 15-minute values when at least two thirds of the window came back, else the hourly ones.
+		let readings = toReadings(quarter);
+		if (readings.length < hours * 4 * 2 / 3) readings = toReadings(hourly);
+		readings.push({ t: 0, p: now });
+		const result = WPPressureTendency.analyze(readings, {
+			hours,
+			steady: this.config.pressureSteadyThreshold,
+			fast: this.config.pressureFastThreshold
+		});
+		const pressure = { now, change: null, trend: null };
+		if (!result) return pressure;
+		const info = WPPressureTendency.CODES[result.code];
+		return Object.assign(pressure, result, {
+			arrow: info.arrow,
+			description: WPPressureTendency.SHAPES[result.shape] || info.description,
+			wmo: info.wmo,
+			interpretation: WPPressureTendency.interpretation(result),
+			changeText: WPWeatherUtils.pressureChangeText(result.change, this.config.pressureUnits),
+			rapidText: result.rapid ? `${result.rapid} rapidly` : "",
+			history: WPPressureTendency.clean(readings, hours).filter((r) => r.t >= -hours),
+			chart: this.config.pressureTrendDisplay === "chart" ? WPPressureTendency.chartSvg(readings, hours) : ""
+		});
 	},
 
 	roundValue (temperature) {

@@ -1,7 +1,7 @@
 {
   "name": "mmm-weatherdeluxe",
   "version": "1.0.0",
-  "description": "MagicMirror\u00b2 weather module (from the built-in weather module, Open-Meteo) with sea-level pressure and its 3-hour trend",
+  "description": "MagicMirror² weather module (from the built-in weather module, Open-Meteo) with sea-level pressure and its 3-hour tendency",
   "main": "MMM-WeatherDeluxe.js",
   "license": "MIT",
   "repository": {
@@ -14,5 +14,8 @@
     "weather",
     "pressure",
     "barometer"
-  ]
+  ],
+  "scripts": {
+    "test": "node --test test/pressuretendency.test.js"
+  }
 }

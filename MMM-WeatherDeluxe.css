@@ -63,6 +63,76 @@
   opacity: 0.5;
 }
 
+/* Advanced: two-arrow patterns sit a little tighter. */
+.MMM-WeatherDeluxe .pressure-advanced {
+  letter-spacing: -0.12em;
+}
+
+.MMM-WeatherDeluxe .pressure-rapid {
+  padding-left: 6px;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.MMM-WeatherDeluxe .pressure-change {
+  padding-left: 6px;
+}
+
+.MMM-WeatherDeluxe .pressure-change-hours {
+  font-size: 75%;
+  opacity: 0.7;
+}
+
+.MMM-WeatherDeluxe .pressure-description,
+.MMM-WeatherDeluxe .pressure-interpretation {
+  line-height: 1.25;
+  max-width: 22em;
+  margin-left: auto;
+}
+
+/* Chart: a small line of the hourly readings, white on black like the rest. */
+.MMM-WeatherDeluxe .pressure-chart-wrap {
+  padding-left: 6px;
+  display: inline-block;
+  vertical-align: middle;
+  line-height: 0;
+}
+
+.MMM-WeatherDeluxe .pressure-chart {
+  width: 4.5em;
+  height: 1.35em;
+  max-width: 100%;
+  overflow: visible;
+}
+
+.MMM-WeatherDeluxe .pressure-chart .pt-line {
+  fill: none;
+  stroke: currentcolor;
+  stroke-width: 1.6;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+
+.MMM-WeatherDeluxe .pressure-chart .pt-base {
+  stroke: currentcolor;
+  stroke-width: 0.8;
+  stroke-dasharray: 2 2;
+  opacity: 0.35;
+}
+
+.MMM-WeatherDeluxe .pressure-chart .pt-dot {
+  fill: currentcolor;
+  opacity: 0.6;
+}
+
+.MMM-WeatherDeluxe .pressure-chart .pt-now {
+  fill: #fff;
+}
+
+.MMM-WeatherDeluxe .pressure-chart-wrap.pressure-steady {
+  opacity: 1;
+}
+
 /*
  * animateIcons: each kind of weather is a little animated sky, after the weather
  * page of phosphor (github.com/melihkoray/phosphor), in white only:

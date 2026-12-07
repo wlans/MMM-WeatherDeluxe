@@ -161,6 +161,30 @@ const WPWeatherUtils = {
 	},
 
 	/**
+	 * A pressure change in hPa as shown, signed, in the given units: "+1.2" (hPa),
+	 * "-0.04" (inHg), "+0.9" (mmHg).
+	 * @param {number|null} change hPa
+	 * @param {string} units "hPa", "inHg" or "mmHg"
+	 * @returns {string} the change, or "" when not known
+	 */
+	pressureChangeText (change, units) {
+		if (typeof change !== "number" || isNaN(change)) return "";
+		let v;
+		switch (units) {
+			case "inHg":
+				v = (change * 0.0295299830714).toFixed(2);
+				break;
+			case "mmHg":
+				v = (change * 0.750061683).toFixed(1);
+				break;
+			default:
+				v = change.toFixed(1);
+		}
+		if (Number(v) === 0) return "±0";
+		return Number(v) > 0 ? `+${v}` : v.replace("-", "−");
+	},
+
+	/**
 	 * The name of a pressure unit as shown.
 	 * @param {string} units "hPa", "inHg" or "mmHg"
 	 * @returns {string} the unit

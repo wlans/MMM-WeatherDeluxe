@@ -1,6 +1,6 @@
 # MMM-WeatherDeluxe
 
-A copy of MagicMirror²'s built-in `weather` module (v2.29.0) with one addition: on `type: "current"` it shows the sea-level air pressure and an arrow for how it changed over the last 3 hours.
+A copy of MagicMirror²'s built-in `weather` module (v2.29.0) with one addition: on `type: "current"` it shows the sea-level air pressure and how it changed over the last 3 hours, as an arrow, one of nine WMO-inspired patterns, or a small chart.
 
 It runs alongside the built-in `weather` module: its classes and files have their own names.
 
@@ -49,6 +49,12 @@ All options of the built-in weather module work the same. Added options:
 | `pressureSteadyThreshold` | `1` | hPa: a smaller change either way counts as steady. |
 | `pressureFastThreshold` | `3` | hPa: a change this big or bigger is rising or falling fast. |
 | `showPressureTrendText` | `false` | Add "rising", "falling" and so on after the arrow. |
+| `pressureTrendDisplay` | `"simple"` | How to show the trend: `"simple"` (five arrows), `"advanced"` (nine patterns, see below) or `"chart"` (a small graph of the readings). |
+| `showPressureChange` | `true` | Show the change after the arrow, in `pressureUnits`, e.g. `+1.2/3h`. |
+| `showPressureDescription` | `false` | A line under the pressure naming the pattern, e.g. "Rising more slowly". |
+| `showPressureInterpretation` | `false` | A short, cautious note on what the pattern can mean. |
+| `pressureResolution` | `"15min"` | `"15min"`: Open-Meteo's 15-minute values (falls back to hourly when they don't come back). `"hourly"`: hourly values only, as before. |
+| `showPressureRapid` | `true` | Show RISING RAPIDLY or FALLING RAPIDLY after the arrow when the pressure changed 2.03 hPa (0.06 inHg) or more in the last hour, the US observing rule. |
 | `pressureOnly` | `false` | Show only the pressure line. |
 | `animateIcons` | `false` | Animate the big icon of `type: "current"` as a little sky (see below). Forecast and hourly lists keep still icons. |
 | `cloudSpeed` | `1` | How fast clouds and fog float across. `1`: a near cloud takes about 33 s to cross. `2` twice as fast, `0.5` half, `0.33` phosphor's own slower pace. |
@@ -79,23 +85,77 @@ They are plain CSS, so they cost the Pi very little. If the system asks for redu
 
 ## Examples
 
-`examples/index.html` shows the module with made-up weather: every scene, the pressure line and the options as switches. To open it, serve the module folder and visit http://localhost:8766/examples/ (it loads the icon font from the web):
+`examples/index.html` shows the module with made-up weather: every scene, every pressure pattern in all three displays, and the options as switches. To open it, serve the module folder and visit http://localhost:8766/examples/ (it loads the icon font from the web):
 
 ```bash
 cd MMM-WeatherDeluxe && python3 -m http.server 8766
 ```
 
-## The pressure arrow
+## The pressure trend
 
-| Arrow | Change over 3 hours | What it usually means |
+The trend is worked out in `pressuretendency.js`, apart from the display. It follows the standards weather stations use as closely as model data allows: the WMO's "characteristic of pressure tendency" (code table 0200, the 3-hour tendency in US and international weather reports) and the US rule for "pressure rising/falling rapidly" (Federal Meteorological Handbook No. 1).
+
+- **Readings**: Open-Meteo's sea-level pressure every 15 minutes over the last `pressureTrendHours` (3 by default), about 13 readings, or hourly values with `pressureResolution: "hourly"` or where 15-minute values aren't available.
+- **Net change** (the WMO "ppp"): now minus 3 hours ago, read between readings where needed. It is shown after the arrow with `showPressureChange`.
+- **Same, higher or lower**: as in a WMO report, the pressure is "the same" only when the change is under 0.1 hPa, the data's resolution. There is no wider steady band for the code: +0.3 hPa is code 2, rising.
+- **Shape**: a curve (quadratic, least squares) through the readings. Its slope at the start and at the end of the window shows whether the pressure sped up or slowed down. A reversal needs a dip or peak in the readings themselves, with at least 0.3 hPa (15-minute data) or 0.5 hPa (hourly) on both sides.
+- **Unsteady**: a curve bends only once. If the last hour of readings goes against it (down, up and down again), the pattern is reported as the WMO reports an unsteady trace: by the net change only (2 or 7, "rising/falling, unsteadily").
+- **Rapid** (US rule): 2.03 hPa (0.06 inHg) or more in the last hour shows RISING RAPIDLY or FALLING RAPIDLY, and the simple arrow becomes ⇈ or ⇊. Hourly data can miss it: it needs readings within the hour.
+- **Missing readings** are skipped. With fewer than three readings, or less than 60 % of the window covered, it falls back to a straight line (rising, same or falling only). With fewer than two, or less than half the window, no trend is shown.
+
+### `pressureTrendDisplay: "simple"` (the default)
+
+| Arrow | Change over 3 hours | What it can mean |
 |---|---|---|
-| ⇈ | rising 3 hPa or more | clearing fast, often wind |
-| ↑ | rising 1 to 3 hPa | fair weather on the way |
-| → (dimmed) | less than 1 hPa either way | no change soon |
-| ↓ | falling 1 to 3 hPa | clouds or rain on the way |
-| ⇊ | falling 3 hPa or more | a storm or a big change coming |
+| ⇈ | rising 3 hPa or more | improving, sometimes with a brisk wind |
+| ↑ | rising 1 to 3 hPa | often settled or improving |
+| → (dimmed) | less than 1 hPa either way | little change likely soon |
+| ↓ | falling 1 to 3 hPa | may turn more unsettled |
+| ⇊ | falling 3 hPa or more | a change, often windier or unsettled, is more likely |
 
-Hover the arrow to see the exact change in hPa. The pressure is a separate small request, refreshed with the weather. If it fails, the rest of the weather still shows. The pressure is also sent with the `WEATHER_UPDATED` notification, as `pressure: { now, change, trend }` in hPa.
+The standards have no steady or fast band for a display like this, so the simple arrows keep theirs (`pressureSteadyThreshold`, `pressureFastThreshold`; for Davis-style bands use 0.7 and 2). A rapid change by the US rule always shows ⇈ or ⇊. One more difference from before: when the pressure turned round within the window and has come back to about where it started (patterns 0 and 5 below), the arrow shows the way it is going now. Previously it showed the net change only.
+
+### `pressureTrendDisplay: "advanced"`
+
+Nine patterns, inspired by the WMO's "characteristic of pressure tendency" (code table 0200):
+
+| Code | Arrow | Pattern | Also covers (as in the WMO table) |
+|---|---|---|---|
+| 0 | ↑↓ | Rising, then falling: the same or higher than 3 hours ago | |
+| 1 | ↑→ | Rising more slowly | rising, then steady |
+| 2 | ↑ | Rising steadily | |
+| 3 | ⇈ | Rising faster | steady, then rising; falling, then rising, ending higher |
+| 4 | → | Steady | |
+| 5 | ↓↑ | Falling, then rising: the same or lower than 3 hours ago | |
+| 6 | ↓→ | Falling more slowly | falling, then steady |
+| 7 | ↓ | Falling steadily | |
+| 8 | ⇊ | Falling faster | steady, then falling; rising, then falling, ending lower |
+
+`showPressureDescription` names the actual curve, so a code 3 that fell and then rose reads "Falling, then rising". Hover the arrow for the code and the WMO wording.
+
+### `pressureTrendDisplay: "chart"`
+
+A small inline SVG graph of the readings over the window (with a dot at each one when they are hourly), a brighter dot for now, and a faint dashed line at the starting value so the net change shows. It is white on black like the rest of the mirror, sized in `em` so it scales with the text, and needs no chart library. A steady pressure draws as a flat line: the graph is never less than 2 hPa tall.
+
+### What the interpretation says
+
+`showPressureInterpretation` adds one short line per pattern, such as "A steady fall: the weather may turn more unsettled." The lines are deliberately cautious, and never forecast rain or storms from pressure alone: wind, humidity, the season and where you are matter as much. For a forecast, read the forecast.
+
+### Limitations
+
+- **Model data, not a barometer.** Open-Meteo's pressure is sea-level pressure from weather models at the nearest grid point, not a reading at your house. Small local changes are smoothed out, and the sharp jumps a squall line brings may be softened or a little late.
+- **15-minute values are real only in some places.** In the continental US they come from NOAA's HRRR model and parts of Europe have their own; elsewhere Open-Meteo fills them in from hourly data, so they are no better than hourly. The tooltip on the arrow says which readings were used.
+- **Hourly values** (the fallback) give only about four readings in 3 hours: a rough shape, no change within the hour, so no rapid check to speak of.
+- **Analyses and forecasts mixed.** The past hours are model analyses and the "current" value is interpolated, so the newest point can shift a little when the model updates.
+- **WMO-inspired, not WMO-compliant.** The WMO code is read from a barograph trace by an observer. Here it comes from the fitted curve with thresholds: the same within 0.1 hPa, a turn needs 0.3 hPa each side (0.5 hourly), a change in rate needs 0.2 hPa per hour (0.4 hourly), "steady" in a shape is under 0.1 hPa per hour. Expect the codes to match an observer's in clear cases and differ in borderline ones. Near-flat pressure can switch between →, ↑ and ↓ in advanced mode as it moves by a tenth of a hPa; that is what a station report would do too. The simple arrows don't.
+
+The tests in `test/` check all nine patterns and the extra shapes with hourly and 15-minute readings, noise, reversals, unsteady curves (with real New York data), the US rapid rule, missing readings and other windows:
+
+```bash
+cd MMM-WeatherDeluxe && npm test
+```
+
+The pressure is a separate small request, refreshed with the weather. If it fails, the rest of the weather still shows. It is also sent with the `WEATHER_UPDATED` notification as `pressure: { now, change, trend, code, shape, description, lastHour, rapid, interval, rateStart, rateEnd, history, ... }` in hPa: `now`, `change` and `trend` are as before.
 
 ## License
 
