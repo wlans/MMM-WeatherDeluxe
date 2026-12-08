@@ -46,9 +46,8 @@ Module.register("MMM-WeatherDeluxe", {
 		pressureLon: null, // null: the lon of the weather config
 		pressureUnits: null, // "hPa", "inHg" or "mmHg"; null: inHg with imperial tempUnits, hPa otherwise
 		pressureTrendHours: 3, // compare with this many hours ago
-		pressureSteadyThreshold: 1, // hPa: a smaller change either way is steady
-		pressureFastThreshold: 3, // hPa: this much or more is rising or falling fast
-		showPressureTrendText: false, // add "rising", "falling" etc. after the arrow
+		pressureSteadyThreshold: 1, // hPa, simple arrow only: a smaller change either way is steady
+		pressureFastThreshold: 3, // hPa, simple arrow only: this much or more is ⇈ or ⇊
 		// How to show the trend: "simple" (five arrows: ⇈ ↑ → ↓ ⇊), "advanced" (nine
 		// WMO-inspired patterns, e.g. ↑↓ rising then falling, ↓→ falling more slowly),
 		// or "chart" (a small graph of the readings over pressureTrendHours).

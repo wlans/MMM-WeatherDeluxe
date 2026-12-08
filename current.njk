@@ -100,17 +100,14 @@
             {% if pressure.trend %}
                 {% set tip = (pressure.description or "") + " · " + (pressure.change | round(1)) + " hPa in " + config.pressureTrendHours + " h, from " + (pressure.interval or 60) + "-minute readings" %}
                 {% if config.pressureTrendDisplay == "chart" and pressure.chart %}
-                    <span class="pressure-chart-wrap pressure-{{ pressure.trend }}" title="{{ tip }}">{{ pressure.chart | safe }}</span>
+                    <span class="pressure-chart-wrap pressure-shape-{{ pressure.shape }}" title="{{ tip }}">{{ pressure.chart | safe }}</span>
                 {% elif config.pressureTrendDisplay == "advanced" %}
-                    <span class="pressure-trend pressure-advanced pressure-code-{{ pressure.code }} pressure-{{ pressure.trend }}" title="{{ tip }} (WMO-inspired code {{ pressure.code }}: {{ pressure.wmo }})">{{ pressure.arrow }}</span>
+                    <span class="pressure-trend pressure-advanced pressure-code-{{ pressure.code }} pressure-shape-{{ pressure.shape }}" title="{{ tip }} (WMO-inspired code {{ pressure.code }}: {{ pressure.wmo }})">{{ pressure.arrow }}</span>
                 {% else %}
                     <span class="pressure-trend pressure-{{ pressure.trend }}" title="{{ tip }}">{{ arrows[pressure.trend] }}</span>
                 {% endif %}
                 {% if config.showPressureChange and pressure.changeText %}
                     <span class="dimmed small pressure-change">{{ pressure.changeText | decimalSymbol }}<span class="pressure-change-hours">/{{ config.pressureTrendHours }}h</span></span>
-                {% endif %}
-                {% if config.showPressureTrendText and not (config.showPressureRapid and pressure.rapid) %}
-                    <span class="dimmed small">{{ pressure.trend | replace("-", " ") }}</span>
                 {% endif %}
                 {% if config.showPressureRapid and pressure.rapid %}
                     <span class="small bright pressure-rapid" title="Pressure {{ pressure.rapid }} rapidly: {{ pressure.lastHour | round(1) }} hPa in the last hour">{{ pressure.rapidText }}</span>

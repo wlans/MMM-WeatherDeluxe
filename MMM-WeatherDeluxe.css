@@ -59,7 +59,10 @@
   font-weight: bold;
 }
 
-.MMM-WeatherDeluxe .pressure-steady {
+/* Dim a steady trend: the 3-hour bands for the simple arrow, the pattern
+ * (code 4, no change) for the advanced arrow. */
+.MMM-WeatherDeluxe .pressure-steady,
+.MMM-WeatherDeluxe .pressure-advanced.pressure-code-4 {
   opacity: 0.5;
 }
 
@@ -136,10 +139,6 @@
 
 .MMM-WeatherDeluxe .pressure-chart .pt-now {
   fill: #fff;
-}
-
-.MMM-WeatherDeluxe .pressure-chart-wrap.pressure-steady {
-  opacity: 1;
 }
 
 /*

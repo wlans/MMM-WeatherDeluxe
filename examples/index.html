@@ -67,7 +67,6 @@
     <label><input type="checkbox" id="showChange" checked> PressureChange</label>
     <label><input type="checkbox" id="showDesc" checked> PressureDescription</label>
     <label><input type="checkbox" id="showInterp"> PressureInterpretation</label>
-    <label><input type="checkbox" id="trendText"> PressureTrendText</label>
     <label><input type="checkbox" id="showRapid" checked> PressureRapid</label>
   </fieldset>
   <fieldset><legend>pressureResolution</legend>
@@ -151,14 +150,13 @@ function pressureFrom (now, rs, units) {
 function pressureLine (pr, units, o) {
   const tip = `${pr.description} · ${pr.change.toFixed(1)} hPa in 3 h, from ${pr.interval}-minute readings`;
   let mark;
-  if (o.display === "chart") mark = `<span class="pressure-chart-wrap pressure-${pr.trend}" title="${tip}">${pr.chart}</span>`;
-  else if (o.display === "advanced") mark = `<span class="pressure-trend pressure-advanced pressure-code-${pr.code} pressure-${pr.trend}" title="${tip} (WMO-inspired code ${pr.code}: ${pr.wmo})">${pr.arrow}</span>`;
+  if (o.display === "chart") mark = `<span class="pressure-chart-wrap pressure-shape-${pr.shape}" title="${tip}">${pr.chart}</span>`;
+  else if (o.display === "advanced") mark = `<span class="pressure-trend pressure-advanced pressure-code-${pr.code} pressure-shape-${pr.shape}" title="${tip} (WMO-inspired code ${pr.code}: ${pr.wmo})">${pr.arrow}</span>`;
   else mark = `<span class="pressure-trend pressure-${pr.trend}" title="${tip}">${ARROWS[pr.trend]}</span>`;
   return `<div class="normal medium pressure">
       <span>${WPWeatherUtils.pressureNumber(pr.now, units)}</span><span class="dimmed pressure-unit">${WPWeatherUtils.pressureUnitName(units)}</span>
       ${mark}
       ${o.change ? `<span class="dimmed small pressure-change">${pr.changeText}<span class="pressure-change-hours">/3h</span></span>` : ""}
-      ${o.text && !(o.rapid && pr.rapid) ? `<span class="dimmed small">${pr.trend.replace("-", " ")}</span>` : ""}
       ${o.rapid && pr.rapid ? `<span class="small bright pressure-rapid">${pr.rapidText}</span>` : ""}
     </div>
     ${o.desc ? `<div class="dimmed small pressure-description">${pr.description}</div>` : ""}
@@ -191,7 +189,6 @@ function render () {
     change: document.getElementById("showChange").checked,
     desc: document.getElementById("showDesc").checked,
     interp: document.getElementById("showInterp").checked,
-    text: document.getElementById("trendText").checked,
     rapid: document.getElementById("showRapid").checked,
     res: document.querySelector("input[name=res]:checked").value
   };

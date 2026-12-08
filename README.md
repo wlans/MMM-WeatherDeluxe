@@ -46,9 +46,8 @@ All options of the built-in weather module work the same. Added options:
 | `pressureLat`, `pressureLon` | `null` | Where to read the pressure. `null`: `lat`/`lon`. |
 | `pressureUnits` | `null` | `"hPa"`, `"inHg"` or `"mmHg"`. `null`: inHg when `tempUnits` is imperial, hPa otherwise. |
 | `pressureTrendHours` | `3` | Compare with this many hours ago. |
-| `pressureSteadyThreshold` | `1` | hPa: a smaller change either way counts as steady. |
-| `pressureFastThreshold` | `3` | hPa: a change this big or bigger is rising or falling fast. |
-| `showPressureTrendText` | `false` | Add "rising", "falling" and so on after the arrow (left out while the RAPID badge shows, which says the same). |
+| `pressureSteadyThreshold` | `1` | hPa, simple arrow only: a smaller change either way counts as steady. |
+| `pressureFastThreshold` | `3` | hPa, simple arrow only: a change this big or bigger shows ⇈ or ⇊. |
 | `pressureTrendDisplay` | `"simple"` | How to show the trend: `"simple"` (five arrows), `"advanced"` (nine patterns, see below) or `"chart"` (a small graph of the readings). |
 | `showPressureChange` | `true` | Show the change after the arrow, in `pressureUnits`, e.g. `+1.2/3h`. |
 | `showPressureDescription` | `false` | A line under the pressure naming the pattern, e.g. "Rising more slowly". |
@@ -113,7 +112,7 @@ The trend is worked out in `pressuretendency.js`, apart from the display. It fol
 | ↓ | falling 1 to 3 hPa | may turn more unsettled |
 | ⇊ | falling 3 hPa or more | a change, often windier or unsettled, is more likely |
 
-The standards have no steady or fast band for a display like this, so the simple arrows keep theirs (`pressureSteadyThreshold`, `pressureFastThreshold`; for Davis-style bands use 0.7 and 2). A rapid change by the US rule always shows ⇈ or ⇊. One more difference from before: when the pressure turned round within the window and has come back to about where it started (patterns 0 and 5 below), the arrow shows the way it is going now. Previously it showed the net change only.
+The standards have no steady or fast band for a display like this, so the simple arrows keep theirs (`pressureSteadyThreshold`, `pressureFastThreshold`; for Davis-style bands use 0.7 and 2). These bands are used for the simple arrow only: the advanced arrow, the chart and the description line go by the shape of the curve, so a rise that has leveled off reads "Rising, then steady", not "rising fast". (`showPressureTrendText`, which added "rising fast" and so on as a word, is gone for that reason; an old config that still sets it is ignored.) A rapid change by the US rule always shows ⇈ or ⇊. One more difference from before: when the pressure turned round within the window and has come back to about where it started (patterns 0 and 5 below), the arrow shows the way it is going now. Previously it showed the net change only.
 
 ### `pressureTrendDisplay: "advanced"`
 
