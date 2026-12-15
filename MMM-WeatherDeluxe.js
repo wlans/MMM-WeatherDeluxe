@@ -76,7 +76,7 @@ Module.register("MMM-WeatherDeluxe", {
 
 	// Return the scripts that are necessary for the weather module.
 	getScripts () {
-		return ["moment.js", this.file("weatherutils.js"), this.file("pressuretendency.js"), this.file("weatherobject.js"), this.file("providers/overrideWrapper.js"), this.file("weatherprovider.js"), "suncalc.js", this.file(`providers/${this.config.weatherProvider.toLowerCase()}.js`)];
+		return ["moment.js", this.file("compat.js"), this.file("weatherutils.js"), this.file("pressuretendency.js"), this.file("weatherobject.js"), this.file("providers/overrideWrapper.js"), this.file("weatherprovider.js"), "suncalc.js", this.file(`providers/${this.config.weatherProvider.toLowerCase()}.js`)];
 	},
 
 	// Override getHeader method.
