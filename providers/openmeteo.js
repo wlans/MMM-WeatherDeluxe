@@ -380,6 +380,7 @@ WPWeatherProvider.register("openmeteo", {
 		currentWeather.minTemperature = parseFloat(weather.daily[0].temperature_2m_min);
 		currentWeather.maxTemperature = parseFloat(weather.daily[0].temperature_2m_max);
 		currentWeather.weatherType = this.convertWeatherType(weather.current_weather.weathercode, currentWeather.isDayTime());
+		currentWeather.weatherCode = weather.current_weather.weathercode; // WMO code, for the condition name
 		currentWeather.humidity = parseFloat(weather.hourly[h].relativehumidity_2m);
 		currentWeather.rain = parseFloat(weather.hourly[h].rain);
 		currentWeather.snow = parseFloat(weather.hourly[h].snowfall * 10);
@@ -406,6 +407,7 @@ WPWeatherProvider.register("openmeteo", {
 			currentWeather.minTemperature = parseFloat(weather.temperature_2m_min);
 			currentWeather.maxTemperature = parseFloat(weather.temperature_2m_max);
 			currentWeather.weatherType = this.convertWeatherType(weather.weathercode, true);
+			currentWeather.weatherCode = weather.weathercode;
 			currentWeather.rain = parseFloat(weather.rain_sum);
 			currentWeather.snow = parseFloat(weather.snowfall_sum * 10);
 			currentWeather.precipitationAmount = parseFloat(weather.precipitation_sum);
@@ -440,6 +442,7 @@ WPWeatherProvider.register("openmeteo", {
 			currentWeather.minTemperature = parseFloat(weathers.daily[h].temperature_2m_min);
 			currentWeather.maxTemperature = parseFloat(weathers.daily[h].temperature_2m_max);
 			currentWeather.weatherType = this.convertWeatherType(weather.weathercode, currentWeather.isDayTime());
+			currentWeather.weatherCode = weather.weathercode;
 			currentWeather.humidity = parseFloat(weather.relativehumidity_2m);
 			currentWeather.rain = parseFloat(weather.rain);
 			currentWeather.snow = parseFloat(weather.snowfall * 10);

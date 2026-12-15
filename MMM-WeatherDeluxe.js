@@ -14,6 +14,7 @@ Module.register("MMM-WeatherDeluxe", {
 		updateInterval: 10 * 60 * 1000, // every 10 minutes
 		animationSpeed: 1000,
 		showFeelsLike: true,
+		showCondition: false, // name the weather under the temperature: "Rain", "Drizzle", "Partly cloudy"...
 		showHumidity: "none", // this is now a string; see current.njk
 		showIndoorHumidity: false,
 		showIndoorTemperature: false,
@@ -366,8 +367,9 @@ Module.register("MMM-WeatherDeluxe", {
 			}.bind(this)
 		);
 
-		this.nunjucksEnvironment().addFilter("wdIconClasses", (type, animate) => WPWeatherUtils.iconClasses(type, Boolean(animate)));
-		this.nunjucksEnvironment().addFilter("wdIconInner", (type, animate) => WPWeatherUtils.iconInner(type, Boolean(animate), this.config.cloudSpeed));
+		this.nunjucksEnvironment().addFilter("wdCondition", (weather) => WPWeatherUtils.conditionName(weather?.weatherCode, weather?.weatherType));
+		this.nunjucksEnvironment().addFilter("wdIconClasses", (type, animate, code) => WPWeatherUtils.iconClasses(type, Boolean(animate), code));
+		this.nunjucksEnvironment().addFilter("wdIconInner", (type, animate, code) => WPWeatherUtils.iconInner(type, Boolean(animate), this.config.cloudSpeed, code));
 
 		this.nunjucksEnvironment().addFilter(
 			"roundValue",

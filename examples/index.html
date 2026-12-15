@@ -64,6 +64,7 @@
     <label><input type="radio" name="display" value="chart"> chart</label>
   </fieldset>
   <fieldset><legend>show…</legend>
+    <label><input type="checkbox" id="showCondition" checked> Condition</label>
     <label><input type="checkbox" id="showChange" checked> PressureChange</label>
     <label><input type="checkbox" id="showDesc" checked> PressureDescription</label>
     <label><input type="checkbox" id="showInterp"> PressureInterpretation</label>
@@ -101,16 +102,16 @@ const NYC = (t) => {
   return NYC_VALUES[i] + (NYC_VALUES[i + 1] - NYC_VALUES[i]) * (x - i) - 999.6;
 };
 const CURRENT = [
-  { place: "Clear and rising", icon: "day-sunny", temp: 54, feels: 51, wind: 6, dir: "NW", pressure: 1026.8, curve: ramp(0.6, 1.6), sun: "sunset", sunTime: "16:24" },
-  { place: "Fair, rising a little", icon: "day-cloudy", temp: 47, feels: 44, wind: 9, dir: "W", pressure: 1019.2, curve: ramp(1.0, 0.2), sun: "sunset", sunTime: "16:24" },
-  { place: "Steady overnight", icon: "night-clear", temp: 33, feels: 29, wind: 3, dir: "N", pressure: 1015.0, curve: linear(0.1), sun: "sunrise", sunTime: "07:02" },
-  { place: "Rain coming", icon: "rain", temp: 41, feels: 37, wind: 14, dir: "SE", pressure: 1006.4, curve: linear(-0.65), sun: "sunset", sunTime: "16:24" },
-  { place: "Storm on the way", icon: "thunderstorm", temp: 58, feels: 58, wind: 22, dir: "S", pressure: 997.1, curve: ramp(-0.6, -2.0), sun: "sunset", sunTime: "16:24" },
-  { place: "Snow, falling fast", icon: "snow", temp: 28, feels: 19, wind: 18, dir: "NE", pressure: 1001.3, curve: ramp(-1.8, -0.5), sun: "sunset", sunTime: "16:24" },
-  { place: "Foggy morning", icon: "fog", temp: 39, feels: 37, wind: 2, dir: "E", pressure: 1012.6, curve: turn(-1.5, 2, -1.2), sun: "sunset", sunTime: "16:24" },
-  { place: "Partly cloudy night", icon: "night-alt-cloudy", temp: 36, feels: 33, wind: 5, dir: "SW", pressure: 1017.4, curve: turn(-1.5, -2, 1.2), sun: "sunrise", sunTime: "07:02" },
-  { place: "Drizzle", icon: "day-sprinkle", temp: 44, feels: 41, wind: 7, dir: "E", pressure: 1009.8, curve: ramp(0, -1.0), sun: "sunset", sunTime: "16:24" },
-  { place: "Overcast", icon: "cloudy", temp: 42, feels: 39, wind: 8, dir: "N", pressure: 1013.1, curve: linear(-0.15), sun: "sunset", sunTime: "16:24" },
+  { place: "Clear and rising", icon: "day-sunny", code: 0, temp: 54, feels: 51, wind: 6, dir: "NW", pressure: 1026.8, curve: ramp(0.6, 1.6), sun: "sunset", sunTime: "16:24" },
+  { place: "Fair, rising a little", icon: "day-cloudy", code: 2, temp: 47, feels: 44, wind: 9, dir: "W", pressure: 1019.2, curve: ramp(1.0, 0.2), sun: "sunset", sunTime: "16:24" },
+  { place: "Steady overnight", icon: "night-clear", code: 0, temp: 33, feels: 29, wind: 3, dir: "N", pressure: 1015.0, curve: linear(0.1), sun: "sunrise", sunTime: "07:02" },
+  { place: "Rain coming", icon: "rain", code: 63, temp: 41, feels: 37, wind: 14, dir: "SE", pressure: 1006.4, curve: linear(-0.65), sun: "sunset", sunTime: "16:24" },
+  { place: "Storm on the way", icon: "thunderstorm", code: 95, temp: 58, feels: 58, wind: 22, dir: "S", pressure: 997.1, curve: ramp(-0.6, -2.0), sun: "sunset", sunTime: "16:24" },
+  { place: "Snow, falling fast", icon: "snow", code: 73, temp: 28, feels: 19, wind: 18, dir: "NE", pressure: 1001.3, curve: ramp(-1.8, -0.5), sun: "sunset", sunTime: "16:24" },
+  { place: "Foggy morning", icon: "fog", code: 45, temp: 39, feels: 37, wind: 2, dir: "E", pressure: 1012.6, curve: turn(-1.5, 2, -1.2), sun: "sunset", sunTime: "16:24" },
+  { place: "Partly cloudy night", icon: "night-alt-cloudy", code: 1, temp: 36, feels: 33, wind: 5, dir: "SW", pressure: 1017.4, curve: turn(-1.5, -2, 1.2), sun: "sunrise", sunTime: "07:02" },
+  { place: "Drizzle", icon: "day-sprinkle", code: 53, temp: 44, feels: 41, wind: 7, dir: "E", pressure: 1009.8, curve: ramp(0, -1.0), sun: "sunset", sunTime: "16:24" },
+  { place: "Overcast", icon: "cloudy", code: 3, temp: 42, feels: 39, wind: 8, dir: "N", pressure: 1013.1, curve: linear(-0.15), sun: "sunset", sunTime: "16:24" },
   { place: "Windy and clearing", icon: "cloudy-windy", temp: 45, feels: 38, wind: 25, dir: "WNW", pressure: 1010.9, curve: turn(-2, -0.8, 2), sun: "sunset", sunTime: "16:24" }
 ];
 const FORECAST = [
@@ -186,6 +187,7 @@ function render () {
   const units = document.querySelector("input[name=units]:checked").value;
   const opts = {
     display: document.querySelector("input[name=display]:checked").value,
+    condition: document.getElementById("showCondition").checked,
     change: document.getElementById("showChange").checked,
     desc: document.getElementById("showDesc").checked,
     interp: document.getElementById("showInterp").checked,
@@ -195,7 +197,7 @@ function render () {
   const animCurrent = anim === "true";
   const speed = Number(document.querySelector("input[name=speed]:checked").value);
   // The module's own helpers, as its templates use them; the lists stay still.
-  const icon = (type, animate, extra = "") => `<span class="${extra}wi weathericon${WPWeatherUtils.iconClasses(type, animate)}">${WPWeatherUtils.iconInner(type, animate, speed)}</span>`;
+  const icon = (type, animate, extra = "", code = null) => `<span class="${extra}wi weathericon${WPWeatherUtils.iconClasses(type, animate, code)}">${WPWeatherUtils.iconInner(type, animate, speed, code)}</span>`;
 
   document.getElementById("current").innerHTML = CURRENT.map((w) => {
     const pr = pressureFrom(w.pressure, readings(w.pressure, w.curve, opts.res), units);
@@ -207,12 +209,13 @@ function render () {
         <span class="wi dimmed wi-${w.sun}"></span><span>${w.sunTime}</span>
       </div>
       <div class="large">
-        ${icon(w.icon, animCurrent, "light ")}
+        ${icon(w.icon, animCurrent, "light ", w.code ?? null)}
         <span class="light bright">${w.temp}°F</span>
       </div>
+      ${opts.condition && WPWeatherUtils.conditionName(w.code, w.icon) ? `<div class="normal medium condition">${WPWeatherUtils.conditionName(w.code, w.icon)}</div>` : ""}
       <div class="normal medium feelslike"><span class="dimmed">Feels like ${w.feels}°F</span></div>
       ${pressureLine(pr, units, opts)}
-      <div class="note">${pr.change > 0 ? "+" : ""}${pr.change.toFixed(1)} hPa in 3 h → code ${pr.code} ${pr.arrow} ${pr.description} · simple ${ARROWS[pr.trend]} ${pr.trend} · icon wi-${w.icon}</div>
+      <div class="note">${pr.change > 0 ? "+" : ""}${pr.change.toFixed(1)} hPa in 3 h → code ${pr.code} ${pr.arrow} ${pr.description} · simple ${ARROWS[pr.trend]} ${pr.trend} · icon wi-${w.icon}${w.code === undefined ? " (no WMO code: name from the icon)" : ` · WMO code ${w.code}`}</div>
     </div>`;
   }).join("");
 

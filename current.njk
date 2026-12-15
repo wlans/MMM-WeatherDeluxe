@@ -62,12 +62,18 @@
                     {% endif %}
             </span>
         {% endif %}
-        <span class="light wi weathericon{{ current.weatherType | wdIconClasses(config.animateIcons) }}">{{ current.weatherType | wdIconInner(config.animateIcons) | safe }}</span>
+        <span class="light wi weathericon{{ current.weatherType | wdIconClasses(config.animateIcons, current.weatherCode) }}">{{ current.weatherType | wdIconInner(config.animateIcons, current.weatherCode) | safe }}</span>
         <span class="light bright">{{ current.temperature | roundValue | unit("temperature") | decimalSymbol }}</span>
         {% if config.showHumidity === "temp" %}
             <span class="medium bright">{{ humidity() }}</span>
         {% endif %}
     </div>
+    {% if config.showCondition and not config.onlyTemp %}
+        {% set condition = current | wdCondition %}
+        {% if condition %}
+            <div class="normal medium condition">{{ condition }}</div>
+        {% endif %}
+    {% endif %}
     {% if (config.showFeelsLike or config.showPrecipitationAmount or config.showPrecipitationProbability) and not config.onlyTemp %}
         <div class="normal medium feelslike">
             {% if config.showFeelsLike %}

@@ -42,6 +42,7 @@ All options of the built-in weather module work the same. Added options:
 
 | Option | Default | |
 |---|---|---|
+| `showCondition` | `false` | Name the weather under the temperature in capitals, as phosphor does: CLEAR, PARTLY CLOUDY, CLOUDY, FOG, DRIZZLE, FREEZING DRIZZLE, RAIN, FREEZING RAIN, SHOWERS, SNOW, THUNDERSTORM. For normal case, add `.MMM-WeatherDeluxe .condition { text-transform: none; }` to `custom.css`. With Open-Meteo it comes from the WMO weather code; other providers give only an icon, so the name is worked out from that (a few more: Sleet, Hail, Rain and snow, Haze, Windy). |
 | `showPressure` | `true` | Show the pressure line. |
 | `pressureLat`, `pressureLon` | `null` | Where to read the pressure. `null`: `lat`/`lon`. |
 | `pressureUnits` | `null` | `"hPa"`, `"inHg"` or `"mmHg"`. `null`: inHg when `tempUnits` is imperial, hPa otherwise. |
@@ -77,6 +78,8 @@ With `animateIcons` on, the current-weather icon becomes a little animated sky, 
 | Fog, haze, dust, smoke, sandstorm | soft wisps of mist drift slowly back and forth over a faint haze; in day or night fog a dim sun or moon shows through |
 
 Every weather type the providers send has a scene, except a tornado (the stock tornado icon) and no data (`na`).
+
+With Open-Meteo the scene for fog, drizzle, rain, snow and storms comes from the WMO weather code, as the `showCondition` name does, not from the icon. Open-Meteo's icons are rough: heavy drizzle and heavy rain get the thunderstorm icon, light rain the drizzle one. So all drizzle (freezing too) shows drizzle, all rain and showers show rain, snow showers show snow, and lightning shows only for thunderstorms. Other providers send only an icon, so their scene still comes from that.
 
 Clouds are filled, with a thin lit rim, so they pass in front of the sun and moon. Things fade out at the sides of the icon instead of being cut off.
 

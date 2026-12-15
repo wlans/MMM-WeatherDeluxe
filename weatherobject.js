@@ -18,6 +18,7 @@ class WPWeatherObject {
 		this.minTemperature = null;
 		this.maxTemperature = null;
 		this.weatherType = null;
+		this.weatherCode = null; // WMO weather code, when the provider gives one (Open-Meteo)
 		this.humidity = null;
 		this.precipitationAmount = null;
 		this.precipitationUnits = null;

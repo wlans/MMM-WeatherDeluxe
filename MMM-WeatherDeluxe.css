@@ -48,6 +48,14 @@
   color: #ff8e99;
 }
 
+/* showCondition: the weather's name in capitals, as phosphor shows it (DRIZZLE).
+ * For normal case, put .MMM-WeatherDeluxe .condition { text-transform: none; }
+ * in custom.css. */
+.MMM-WeatherDeluxe .condition {
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
 /* The unit is the label: small and dimmed after the number. */
 .MMM-WeatherDeluxe .pressure-unit {
   font-size: 60%;

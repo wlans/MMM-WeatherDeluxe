@@ -5,10 +5,22 @@ const WPWeatherUtils = {
 	 * weather page of phosphor: clouds drift through and out of view in layers,
 	 * rain and snow fall from a cloud deck, storms flash, fog bands slide,
 	 * a clear night twinkles. null: keep the plain icon (the sun turns on its own).
+	 * When the provider gives a WMO weather code (Open-Meteo), the code picks the
+	 * scene for fog, drizzle, rain, snow and storms: the icon types it maps to are
+	 * rough (heavy drizzle gets the thunderstorm icon, light rain the sprinkle).
 	 * @param {string} type weather type, as in wi-<type>
+	 * @param {number|null} code WMO weather code, if known
 	 * @returns {string|null} storm, snow, rain, drizzle, fog, wind, cloudy, partly, night or null
 	 */
-	sceneKind (type) {
+	sceneKind (type, code = null) {
+		if (typeof code === "number" && !isNaN(code)) {
+			if (code === 45 || code === 48) return "fog";
+			if (code >= 51 && code <= 57) return "drizzle";
+			if ((code >= 61 && code <= 67) || (code >= 80 && code <= 82)) return "rain";
+			if ((code >= 71 && code <= 77) || code === 85 || code === 86) return "snow";
+			if (code >= 95) return "storm";
+			// 0-3: clear to cloudy, which the icon type tells well enough (with day or night)
+		}
 		const t = type || "";
 		if (/sandstorm/.test(t)) return "fog";
 		if (/thunder|storm|lightning/.test(t)) return "storm";
@@ -26,10 +38,11 @@ const WPWeatherUtils = {
 	 * Inner markup of a sky scene.
 	 * @param {string} type weather type, as in wi-<type>
 	 * @param {number} speed cloudSpeed: 1 is the default pace
+	 * @param {number|null} code WMO weather code, if known
 	 * @returns {string} HTML, empty when the type has no scene
 	 */
-	scene (type, speed = 1) {
-		const kind = WPWeatherUtils.sceneKind(type);
+	scene (type, speed = 1, code = null) {
+		const kind = WPWeatherUtils.sceneKind(type, code);
 		if (!kind) return "";
 		const day = !/^night-/.test(type);
 		const cloud = (layer, next) => `<span class="wd-cloud wd-${layer}${next ? " wd-next" : ""}"></span>`;
@@ -80,10 +93,11 @@ const WPWeatherUtils = {
 	 * Classes for a weather icon span.
 	 * @param {string} type weather type, as in wi-<type>
 	 * @param {boolean} animate whether this icon is animated
+	 * @param {number|null} code WMO weather code, if known
 	 * @returns {string} classes to add, with a leading space
 	 */
-	iconClasses (type, animate) {
-		if (animate && WPWeatherUtils.sceneKind(type)) return " wd-scene";
+	iconClasses (type, animate, code = null) {
+		if (animate && WPWeatherUtils.sceneKind(type, code)) return " wd-scene";
 		return ` wi-${type}${animate ? " wd-animate" : ""}`;
 	},
 
@@ -92,10 +106,11 @@ const WPWeatherUtils = {
 	 * @param {string} type weather type, as in wi-<type>
 	 * @param {boolean} animate whether this icon is animated
 	 * @param {number} speed cloudSpeed: 1 is the default pace
+	 * @param {number|null} code WMO weather code, if known
 	 * @returns {string} HTML
 	 */
-	iconInner (type, animate, speed = 1) {
-		return animate ? WPWeatherUtils.scene(type, speed) : "";
+	iconInner (type, animate, speed = 1, code = null) {
+		return animate ? WPWeatherUtils.scene(type, speed, code) : "";
 	},
 
 	/**
@@ -158,6 +173,49 @@ const WPWeatherUtils = {
 			default:
 				return String(Math.round(hPa));
 		}
+	},
+
+	/**
+	 * The weather in a word or two, like phosphor's: "Clear", "Partly cloudy",
+	 * "Drizzle", "Rain", "Showers", "Snow", "Thunderstorm"... From the WMO weather
+	 * code when the provider gives one (Open-Meteo), otherwise from the icon type.
+	 * @param {number|null} code WMO weather code
+	 * @param {string} type weather type, as in wi-<type>
+	 * @returns {string} the name, or "" when not known
+	 */
+	conditionName (code, type) {
+		if (typeof code === "number" && !isNaN(code)) {
+			// WMO weather codes, grouped as phosphor groups them.
+			if (code === 0) return "Clear";
+			if (code <= 2) return "Partly cloudy";
+			if (code === 3) return "Cloudy";
+			if (code === 45 || code === 48) return "Fog";
+			if (code === 56 || code === 57) return "Freezing drizzle";
+			if (code >= 51 && code <= 55) return "Drizzle";
+			if (code === 66 || code === 67) return "Freezing rain";
+			if (code >= 61 && code <= 65) return "Rain";
+			if ((code >= 71 && code <= 77) || code === 85 || code === 86) return "Snow";
+			if (code >= 80 && code <= 82) return "Showers";
+			if (code >= 95) return "Thunderstorm";
+		}
+		// Other providers: from the icon type, which says less.
+		const t = type || "";
+		if (/sandstorm|dust/.test(t)) return "Dust";
+		if (/thunder|storm|lightning/.test(t)) return "Thunderstorm";
+		if (/hail/.test(t)) return "Hail";
+		if (/sleet/.test(t)) return "Sleet";
+		if (/rain-mix/.test(t)) return "Rain and snow";
+		if (/snow/.test(t)) return "Snow";
+		if (/sprinkle/.test(t)) return "Drizzle";
+		if (/shower/.test(t)) return "Showers";
+		if (/rain/.test(t)) return "Rain";
+		if (/fog/.test(t)) return "Fog";
+		if (/haze|smoke/.test(t)) return "Haze";
+		if (/wind/.test(t)) return "Windy";
+		if (/overcast/.test(t) || /^cloud/.test(t)) return "Cloudy";
+		if (/cloud/.test(t)) return "Partly cloudy";
+		if (/sunny|clear/.test(t)) return "Clear";
+		return "";
 	},
 
 	/**
