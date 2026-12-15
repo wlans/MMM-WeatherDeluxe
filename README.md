@@ -54,7 +54,7 @@ All options of the built-in weather module work the same. Added options:
 | `showPressureDescription` | `false` | A line under the pressure naming the pattern, e.g. "Rising more slowly". |
 | `showPressureInterpretation` | `false` | A short, cautious note on what the pattern can mean. |
 | `pressureResolution` | `"15min"` | `"15min"`: Open-Meteo's 15-minute values (falls back to hourly when they don't come back). `"hourly"`: hourly values only, as before. |
-| `showPressureRapid` | `true` | Show a small ▲ RAPID or ▼ RAPID badge after the change when the pressure changed 2.03 hPa (0.06 inHg) or more in the last hour, the US observing rule. |
+| `showPressureRapid` | `true` | Show a small ▲ RAPID or ▼ RAPID badge under the pressure line, after the description (or on its own line), when the pressure changed 2.03 hPa (0.06 inHg) or more in the last hour, the US observing rule. |
 | `pressureOnly` | `false` | Show only the pressure line. |
 | `animateIcons` | `false` | Animate the big icon of `type: "current"` as a little sky (see below). Forecast and hourly lists keep still icons. |
 | `cloudSpeed` | `1` | How fast clouds and fog float across. `1`: a near cloud takes about 33 s to cross. `2` twice as fast, `0.5` half, `0.33` phosphor's own slower pace. |

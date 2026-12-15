@@ -115,13 +115,15 @@
                 {% if config.showPressureChange and pressure.changeText %}
                     <span class="dimmed small pressure-change">{{ pressure.changeText | decimalSymbol }}<span class="pressure-change-hours">/{{ config.pressureTrendHours }}h</span></span>
                 {% endif %}
-                {% if config.showPressureRapid and pressure.rapid %}
-                    <span class="small bright pressure-rapid" title="Pressure {{ pressure.rapid }} rapidly: {{ pressure.lastHour | round(1) }} hPa in the last hour">{{ pressure.rapidText }}</span>
-                {% endif %}
             {% endif %}
         </div>
-        {% if pressure.trend and config.showPressureDescription %}
-            <div class="dimmed small pressure-description">{{ pressure.description }}</div>
+        {# The RAPID badge goes under the pressure line, after the description, so the line stays short. #}
+        {% set rapidShown = config.showPressureRapid and pressure.trend and pressure.rapid %}
+        {% if (pressure.trend and config.showPressureDescription) or rapidShown %}
+            <div class="dimmed small pressure-description">
+                {%- if config.showPressureDescription %}{{ pressure.description }}{% endif -%}
+                {%- if rapidShown %}<span class="bright pressure-rapid" title="Pressure {{ pressure.rapid }} rapidly: {{ pressure.lastHour | round(1) }} hPa in the last hour">{{ pressure.rapidText }}</span>{% endif -%}
+            </div>
         {% endif %}
         {% if pressure.trend and config.showPressureInterpretation %}
             <div class="dimmed xsmall pressure-interpretation">{{ pressure.interpretation }}</div>

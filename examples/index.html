@@ -158,9 +158,8 @@ function pressureLine (pr, units, o) {
       <span>${WPWeatherUtils.pressureNumber(pr.now, units)}</span><span class="dimmed pressure-unit">${WPWeatherUtils.pressureUnitName(units)}</span>
       ${mark}
       ${o.change ? `<span class="dimmed small pressure-change">${pr.changeText}<span class="pressure-change-hours">/3h</span></span>` : ""}
-      ${o.rapid && pr.rapid ? `<span class="small bright pressure-rapid">${pr.rapidText}</span>` : ""}
     </div>
-    ${o.desc ? `<div class="dimmed small pressure-description">${pr.description}</div>` : ""}
+    ${o.desc || (o.rapid && pr.rapid) ? `<div class="dimmed small pressure-description">${o.desc ? pr.description : ""}${o.rapid && pr.rapid ? `<span class="bright pressure-rapid">${pr.rapidText}</span>` : ""}</div>` : ""}
     ${o.interp ? `<div class="dimmed xsmall pressure-interpretation">${pr.interpretation}</div>` : ""}`;
 }
 const PATTERNS = [
