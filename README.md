@@ -42,6 +42,7 @@ All options of the built-in weather module work the same. Added options:
 
 | Option | Default | |
 |---|---|---|
+| `bothUnits` | `false` | Show °F and °C in one module, for people who use both. The current weather shows both temperatures side by side with a thin line between them ("59°F │ 15°C"), the wind the same way with its units ("14 mph │ 23 km/h"; km/h goes with mph, mph with anything else, and Beaufort stays alone), the feels-like as "55°F · 13°C", and the pressure in both units ("29.74 inHg │ 1007 hPa"). The forecast gets two pairs of columns under a small header, low then high in each units ("°F low · high", "°C low · high"); the hourly list gets a second, dimmed temperature. `tempUnits` comes first, and `pressureUnits` (inHg or hPa) for the pressure. |
 | `showCondition` | `false` | Name the weather under the temperature in capitals, as phosphor does: CLEAR, PARTLY CLOUDY, CLOUDY, FOG, DRIZZLE, FREEZING DRIZZLE, RAIN, FREEZING RAIN, SHOWERS, SNOW, THUNDERSTORM. For normal case, add `.MMM-WeatherDeluxe .condition { text-transform: none; }` to `custom.css`. With Open-Meteo it comes from the WMO weather code; other providers give only an icon, so the name is worked out from that (a few more: Sleet, Hail, Rain and snow, Haze, Windy). |
 | `showPressure` | `true` | Show the pressure line. |
 | `pressureLat`, `pressureLon` | `null` | Where to read the pressure. `null`: `lat`/`lon`. |

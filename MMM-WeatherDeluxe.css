@@ -48,6 +48,45 @@
   color: #ff8e99;
 }
 
+/* bothUnits: two temperatures, two wind speeds and two pressures, side by side
+ * with a thin line between them, and a header over the forecast's columns. */
+.MMM-WeatherDeluxe .both-divider {
+  display: inline-block;
+  width: 1px;
+  height: 0.75em;
+  margin: 0 0.25em;
+  background: #444;
+  vertical-align: baseline;
+}
+
+.MMM-WeatherDeluxe .wind-unit {
+  font-size: 60%;
+  padding-left: 3px;
+}
+
+.MMM-WeatherDeluxe .both-units-head td {
+  font-size: 50%;
+  line-height: 1.4;
+  color: #666;
+  text-align: right;
+  letter-spacing: 0.03em;
+  white-space: nowrap;
+  border-bottom: 1px solid #333;
+}
+
+.MMM-WeatherDeluxe .both-units-head td:empty {
+  border-bottom: none;
+}
+
+.MMM-WeatherDeluxe .both-units .max-temp {
+  padding-left: 10px;
+}
+
+.MMM-WeatherDeluxe .both-second {
+  padding-left: 18px;
+  border-left: 1px solid #333;
+}
+
 /* showCondition: the weather's name in capitals, as phosphor shows it (DRIZZLE).
  * For normal case, put .MMM-WeatherDeluxe .condition { text-transform: none; }
  * in custom.css. */

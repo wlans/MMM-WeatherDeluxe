@@ -42,6 +42,9 @@
 <p class="intro">Mock data, rendered with the same markup as the module's templates and its real CSS. Each card shows a different kind of weather and pressure pattern, worked out by the module's real pressure code from mock hourly readings. Use the switches to compare the animations, pressure units and pressure displays. Only the current-weather icon animates; the forecast and hourly lists stay still.</p>
 
 <div class="controls">
+  <fieldset><legend>bothUnits</legend>
+    <label><input type="checkbox" id="bothUnits"> °F and °C</label>
+  </fieldset>
   <fieldset><legend>animateIcons</legend>
     <label><input type="radio" name="anim" value="false"> false</label>
     <label><input type="radio" name="anim" value="true" checked> true</label>
@@ -118,6 +121,8 @@ const FORECAST = [
   ["Today", "day-sunny", 54, 38], ["Tomorrow", "day-cloudy", 49, 36], ["Tue", "rain", 44, 37],
   ["Wed", "thunderstorm", 52, 41], ["Thu", "snow", 31, 22], ["Fri", "fog", 40, 33]
 ];
+// The mock temperatures are in °F; bothUnits shows °C too.
+const toC = (f) => { const c = Math.round((f - 32) / 1.8); return c === 0 ? 0 : c; };
 const HOURLY = [["13:00", "day-sunny", 54], ["14:00", "day-sunny-overcast", 55], ["15:00", "cloudy", 53], ["16:00", "showers", 50], ["17:00", "rain", 47]];
 
 // Readings the way Open-Meteo gives them, rounded to 0.1 hPa: every 15 minutes
@@ -155,7 +160,7 @@ function pressureLine (pr, units, o) {
   else if (o.display === "advanced") mark = `<span class="pressure-trend pressure-advanced pressure-code-${pr.code} pressure-shape-${pr.shape}" title="${tip} (WMO-inspired code ${pr.code}: ${pr.wmo})">${pr.arrow}</span>`;
   else mark = `<span class="pressure-trend pressure-${pr.trend}" title="${tip}">${ARROWS[pr.trend]}</span>`;
   return `<div class="normal medium pressure">
-      <span>${WPWeatherUtils.pressureNumber(pr.now, units)}</span><span class="dimmed pressure-unit">${WPWeatherUtils.pressureUnitName(units)}</span>
+      <span>${WPWeatherUtils.pressureNumber(pr.now, units)}</span><span class="dimmed pressure-unit">${WPWeatherUtils.pressureUnitName(units)}</span>${o.both ? `<span class="pressure-second"><span class="both-divider"></span>${WPWeatherUtils.pressureNumber(pr.now, WPWeatherUtils.otherPressureUnits(units))}<span class="dimmed pressure-unit">${WPWeatherUtils.otherPressureUnits(units)}</span></span>` : ""}
       ${mark}
       ${o.change ? `<span class="dimmed small pressure-change">${pr.changeText}<span class="pressure-change-hours">/3h</span></span>` : ""}
     </div>
@@ -187,6 +192,7 @@ function render () {
   const opts = {
     display: document.querySelector("input[name=display]:checked").value,
     condition: document.getElementById("showCondition").checked,
+    both: document.getElementById("bothUnits").checked,
     change: document.getElementById("showChange").checked,
     desc: document.getElementById("showDesc").checked,
     interp: document.getElementById("showInterp").checked,
@@ -204,15 +210,15 @@ function render () {
       <header class="mm">Current weather · ${w.place}</header>
       <div class="normal medium">
         <span class="wi wi-strong-wind dimmed"></span>
-        <span>${w.wind}<sup>${w.dir}&nbsp;</sup></span>
+        <span>${w.wind}${opts.both ? `<span class="dimmed wind-unit">mph</span><span class="both-divider"></span>${Math.round(w.wind * 1.609344)}<span class="dimmed wind-unit">km/h</span>` : ""}<sup>${w.dir}&nbsp;</sup></span>
         <span class="wi dimmed wi-${w.sun}"></span><span>${w.sunTime}</span>
       </div>
       <div class="large">
         ${icon(w.icon, animCurrent, "light ", w.code ?? null)}
-        <span class="light bright">${w.temp}°F</span>
+        <span class="light bright">${w.temp}°F</span>${opts.both ? `<span class="both-divider"></span><span class="light bright">${toC(w.temp)}°C</span>` : ""}
       </div>
       ${opts.condition && WPWeatherUtils.conditionName(w.code, w.icon) ? `<div class="normal medium condition">${WPWeatherUtils.conditionName(w.code, w.icon)}</div>` : ""}
-      <div class="normal medium feelslike"><span class="dimmed">Feels like ${w.feels}°F</span></div>
+      <div class="normal medium feelslike"><span class="dimmed">Feels like ${w.feels}°F${opts.both ? ` · ${toC(w.feels)}°C` : ""}</span></div>
       ${pressureLine(pr, units, opts)}
       <div class="note">${pr.change > 0 ? "+" : ""}${pr.change.toFixed(1)} hPa in 3 h → code ${pr.code} ${pr.arrow} ${pr.description} · simple ${ARROWS[pr.trend]} ${pr.trend} · icon wi-${w.icon}${w.code === undefined ? " (no WMO code: name from the icon)" : ` · WMO code ${w.code}`}</div>
     </div>`;
@@ -230,11 +236,12 @@ function render () {
   document.getElementById("forecast").innerHTML = `
     <div class="module MMM-WeatherDeluxe">
       <header class="mm">Weather forecast (type: "forecast")</header>
-      <table class="small">${FORECAST.map(([d, ic, hi, lo]) => `
+      <table class="small${opts.both ? " both-units" : ""}">${opts.both ? `<tr class="both-units-head"><td></td><td></td><td colspan="2">°F low · high</td><td colspan="2" class="both-second">°C low · high</td></tr>` : ""}${FORECAST.map(([d, ic, hi, lo]) => `
         <tr><td class="day">${d}</td>
           <td class="bright weather-icon">${icon(ic, false)}</td>
-          <td class="align-right bright max-temp">${hi}°</td>
-          <td class="align-right min-temp">${lo}°</td></tr>`).join("")}
+          ${opts.both
+            ? `<td class="align-right min-temp">${lo}°</td><td class="align-right bright max-temp">${hi}°</td><td class="align-right min-temp both-second">${toC(lo)}°</td><td class="align-right bright max-temp">${toC(hi)}°</td>`
+            : `<td class="align-right bright max-temp">${hi}°</td><td class="align-right min-temp">${lo}°</td>`}</tr>`).join("")}
       </table>
     </div>
     <div class="module MMM-WeatherDeluxe">
@@ -242,7 +249,7 @@ function render () {
       <table class="small">${HOURLY.map(([h, ic, temp]) => `
         <tr><td class="day">${h}</td>
           <td class="bright weather-icon">${icon(ic, false)}</td>
-          <td class="align-right bright">${temp}°</td></tr>`).join("")}
+          <td class="align-right bright">${temp}°</td>${opts.both ? `<td class="align-right dimmed both-second">${toC(temp)}°</td>` : ""}</tr>`).join("")}
       </table>
     </div>`;
 }

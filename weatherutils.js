@@ -313,6 +313,44 @@ const WPWeatherUtils = {
 	},
 
 	/**
+	 * The other temperature units, for bothUnits: metric for imperial and the reverse.
+	 * @param {string} units "imperial" or "metric"
+	 * @returns {string} the other one
+	 */
+	otherTempUnits (units) {
+		return units === "imperial" ? "metric" : "imperial";
+	},
+
+	/**
+	 * The other pressure units, for bothUnits: hPa for inHg, inHg for hPa or mmHg.
+	 * @param {string} units "hPa", "inHg" or "mmHg"
+	 * @returns {string} the other one
+	 */
+	otherPressureUnits (units) {
+		return units === "inHg" ? "hPa" : "inHg";
+	},
+
+	/**
+	 * The other wind units, for bothUnits: km/h for mph, mph for anything else.
+	 * Beaufort has no pair: null.
+	 * @param {string} units "imperial", "kmh", "metric", "knots" or "beaufort"
+	 * @returns {string|null} the other one
+	 */
+	otherWindUnits (units) {
+		if (units === "beaufort") return null;
+		return units === "imperial" ? "kmh" : "imperial";
+	},
+
+	/**
+	 * The short name of wind units as shown.
+	 * @param {string} units "imperial", "kmh", "metric", "knots" or "beaufort"
+	 * @returns {string} mph, km/h, m/s, kn or Bft
+	 */
+	windUnitName (units) {
+		return { imperial: "mph", kmh: "km/h", knots: "kn", beaufort: "Bft" }[units] || "m/s";
+	},
+
+	/**
 	 * Convert wind speed into another unit.
 	 * @param {number} windInMS the windspeed in meter/sec you want to convert
 	 * @param {string} unit can be 'beaufort', 'kmh', 'knots, 'imperial' (mph)

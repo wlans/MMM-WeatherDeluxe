@@ -9,6 +9,7 @@ Module.register("MMM-WeatherDeluxe", {
 		lang: config.language,
 		units: config.units,
 		tempUnits: config.units,
+		bothUnits: false, // show °F and °C (and two pressure units) in one module; tempUnits comes first
 		windUnits: config.units,
 		timeFormat: config.timeFormat,
 		updateInterval: 10 * 60 * 1000, // every 10 minutes
@@ -367,6 +368,23 @@ Module.register("MMM-WeatherDeluxe", {
 			}.bind(this)
 		);
 
+		/*
+		 * bothUnits: a temperature (in °C) in the first units (tempUnits) or the second
+		 * (the other one), with its letter when label is true or degreeLabel is on.
+		 */
+		this.nunjucksEnvironment().addFilter("wdTemp", (value, which = "first", label = false) => {
+			const units = which === "second" ? WPWeatherUtils.otherTempUnits(this.config.tempUnits) : this.config.tempUnits;
+			let text = `${this.roundValue(WPWeatherUtils.convertTemp(value, units))}°`;
+			if (label || this.config.degreeLabel) text += units === "imperial" ? "F" : "C";
+			return text;
+		});
+		// bothUnits: the wind speed, and the units' name, in the first or second units.
+		this.nunjucksEnvironment().addFilter("wdWindUnits", (which = "first") => (which === "second" ? WPWeatherUtils.otherWindUnits(this.config.windUnits) : this.config.windUnits));
+		this.nunjucksEnvironment().addFilter("wdWind", (ms, units) => Math.round(WPWeatherUtils.convertWind(ms, units)));
+		this.nunjucksEnvironment().addFilter("wdWindUnitName", (units) => WPWeatherUtils.windUnitName(units));
+		// bothUnits: the pressure number, and the units' name, in the first or second units.
+		this.nunjucksEnvironment().addFilter("wdPressure", (hPa, which = "first") => WPWeatherUtils.pressureNumber(hPa, which === "second" ? WPWeatherUtils.otherPressureUnits(this.config.pressureUnits) : this.config.pressureUnits));
+		this.nunjucksEnvironment().addFilter("wdPressureUnits", (which = "first") => (which === "second" ? WPWeatherUtils.otherPressureUnits(this.config.pressureUnits) : this.config.pressureUnits));
 		this.nunjucksEnvironment().addFilter("wdCondition", (weather) => WPWeatherUtils.conditionName(weather?.weatherCode, weather?.weatherType));
 		this.nunjucksEnvironment().addFilter("wdIconClasses", (type, animate, code) => WPWeatherUtils.iconClasses(type, Boolean(animate), code));
 		this.nunjucksEnvironment().addFilter("wdIconInner", (type, animate, code) => WPWeatherUtils.iconInner(type, Boolean(animate), this.config.cloudSpeed, code));

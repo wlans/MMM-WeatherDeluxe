@@ -53,3 +53,25 @@ test("the WMO code picks the animation, not the rough icon", () => {
 	assert.strictEqual(U.iconClasses("day-thunderstorm", true, 55), " wd-scene");
 	assert.strictEqual(U.iconInner("day-thunderstorm", false, 1, 55), "");
 });
+
+test("bothUnits: the other units", () => {
+	assert.strictEqual(U.otherTempUnits("imperial"), "metric");
+	assert.strictEqual(U.otherTempUnits("metric"), "imperial");
+	assert.strictEqual(U.otherPressureUnits("inHg"), "hPa");
+	assert.strictEqual(U.otherPressureUnits("hPa"), "inHg");
+	assert.strictEqual(U.otherPressureUnits("mmHg"), "inHg");
+	assert.strictEqual(Math.round(U.convertTemp(15, "imperial")), 59);
+	assert.strictEqual(U.pressureNumber(1007.2, "inHg"), "29.74");
+});
+
+test("bothUnits: the other wind units", () => {
+	assert.strictEqual(U.otherWindUnits("imperial"), "kmh");
+	assert.strictEqual(U.otherWindUnits("kmh"), "imperial");
+	assert.strictEqual(U.otherWindUnits("metric"), "imperial");
+	assert.strictEqual(U.otherWindUnits("beaufort"), null);
+	assert.strictEqual(U.windUnitName("imperial"), "mph");
+	assert.strictEqual(U.windUnitName("kmh"), "km/h");
+	assert.strictEqual(U.windUnitName("metric"), "m/s");
+	assert.strictEqual(Math.round(U.convertWind(6.26, "imperial")), 14);
+	assert.strictEqual(Math.round(U.convertWind(6.26, "kmh")), 23);
+});

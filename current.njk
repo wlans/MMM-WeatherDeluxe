@@ -8,7 +8,13 @@
         <div class="normal medium">
             <span class="wi wi-strong-wind dimmed"></span>
             <span>
-                {{ current.windSpeed | unit("wind") | round }}
+                {% set windSecond = "second" | wdWindUnits if config.bothUnits else null %}
+                {% if windSecond %}
+                    {%- set windFirst = "first" | wdWindUnits -%}
+                    {{ current.windSpeed | wdWind(windFirst) }}<span class="dimmed wind-unit">{{ windFirst | wdWindUnitName }}</span><span class="both-divider"></span>{{ current.windSpeed | wdWind(windSecond) }}<span class="dimmed wind-unit">{{ windSecond | wdWindUnitName }}</span>
+                {% else %}
+                    {{ current.windSpeed | unit("wind") | round }}
+                {% endif %}
                 {% if config.showWindDirection %}
                     <sup>
                         {% if config.showWindDirectionAsArrow %}
@@ -63,7 +69,11 @@
             </span>
         {% endif %}
         <span class="light wi weathericon{{ current.weatherType | wdIconClasses(config.animateIcons, current.weatherCode) }}">{{ current.weatherType | wdIconInner(config.animateIcons, current.weatherCode) | safe }}</span>
-        <span class="light bright">{{ current.temperature | roundValue | unit("temperature") | decimalSymbol }}</span>
+        {% if config.bothUnits %}
+            <span class="light bright">{{ current.temperature | roundValue | wdTemp("first", true) | decimalSymbol }}</span><span class="both-divider"></span><span class="light bright">{{ current.temperature | roundValue | wdTemp("second", true) | decimalSymbol }}</span>
+        {% else %}
+            <span class="light bright">{{ current.temperature | roundValue | unit("temperature") | decimalSymbol }}</span>
+        {% endif %}
         {% if config.showHumidity === "temp" %}
             <span class="medium bright">{{ humidity() }}</span>
         {% endif %}
@@ -81,7 +91,11 @@
                     {% if config.showHumidity === "feelslike" %}
                         {{ humidity() }}
                     {% endif %}
-                    {{ "FEELS" | translate({DEGREE: current.feelsLike() | roundValue | unit("temperature") | decimalSymbol }) }}
+                    {% if config.bothUnits %}
+                        {{ "FEELS" | translate({DEGREE: (current.feelsLike() | roundValue | wdTemp("first", true) | decimalSymbol) + " · " + (current.feelsLike() | roundValue | wdTemp("second", true) | decimalSymbol) }) }}
+                    {% else %}
+                        {{ "FEELS" | translate({DEGREE: current.feelsLike() | roundValue | unit("temperature") | decimalSymbol }) }}
+                    {% endif %}
                 </span>
                 <br />
             {% endif %}
@@ -103,6 +117,7 @@
         {% set arrows = {"rising-fast": "⇈", "rising": "↑", "steady": "→", "falling": "↓", "falling-fast": "⇊"} %}
         <div class="normal medium pressure">
             <span>{{ pressure.now | unit("pressure") | decimalSymbol }}</span><span class="dimmed pressure-unit">{{ config.pressureUnits }}</span>
+            {%- if config.bothUnits %}<span class="pressure-second"><span class="both-divider"></span>{{ pressure.now | wdPressure("second") | decimalSymbol }}<span class="dimmed pressure-unit">{{ "second" | wdPressureUnits }}</span></span>{% endif %}
             {% if pressure.trend %}
                 {% set tip = (pressure.description or "") + " · " + (pressure.change | round(1)) + " hPa in " + config.pressureTrendHours + " h, from " + (pressure.interval or 60) + "-minute readings" %}
                 {% if config.pressureTrendDisplay == "chart" and pressure.chart %}

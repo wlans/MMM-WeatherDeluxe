@@ -13,6 +13,9 @@
                 <td class="align-right bright">
                     {{ hour.temperature | roundValue | unit("temperature") }}
                 </td>
+                {% if config.bothUnits %}
+                    <td class="align-right dimmed both-second">{{ hour.temperature | roundValue | wdTemp("second") }}</td>
+                {% endif %}
                 {% if config.showUVIndex %}
                     <td class="align-right bright uv-index">
                         {% if hour.uv_index!=0 %}
