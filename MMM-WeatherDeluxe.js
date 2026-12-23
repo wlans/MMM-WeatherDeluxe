@@ -63,7 +63,7 @@ Module.register("MMM-WeatherDeluxe", {
 		animateIcons: false, // true: animate the big icon of type "current" (forecast and hourly lists stay still)
 		cloudSpeed: 1, // how fast clouds and fog float across: 1 default (near clouds cross in about 33 s), 2 twice as fast, 0.5 half
 		showAlerts: false, // forecast only: tag each day with its weather alerts; needs MMM-NOAAAlerts on the mirror
-		alertRotateInterval: 4000, // ms each alert stays up on a day that has several
+		alertRotateInterval: 6000, // ms each alert stays up on a day that has several
 		alertColorBy: null, // "event" or "severity"; null: the same as MMM-NOAAAlerts
 		showAlertTimes: true, // when the alert is in effect that day: "all day", "from 10 pm", "4 am–7 pm"
 		showAlertSeverity: false // name the severity in the tag: "Wind Advisory (Moderate)"
@@ -130,7 +130,7 @@ Module.register("MMM-WeatherDeluxe", {
 		this.addFilters();
 
 		if (this.showsAlerts()) {
-			setInterval(() => this.rotateAlerts(), Math.max(1000, Number(this.config.alertRotateInterval) || 4000));
+			setInterval(() => this.rotateAlerts(), Math.max(1000, Number(this.config.alertRotateInterval) || 6000));
 		}
 
 		// Schedule the first update.

@@ -60,7 +60,7 @@ All options of the built-in weather module work the same. Added options:
 | `animateIcons` | `false` | Animate the big icon of `type: "current"` as a little sky (see below). Forecast and hourly lists keep still icons. |
 | `cloudSpeed` | `1` | How fast clouds and fog float across. `1`: a near cloud takes about 33 s to cross. `2` twice as fast, `0.5` half, `0.33` phosphor's own slower pace. |
 | `showAlerts` | `false` | Forecast only: tag each day with the weather alerts in effect on it (see below). |
-| `alertRotateInterval` | `4000` | Milliseconds each alert stays up on a day that has several. |
+| `alertRotateInterval` | `6000` | Milliseconds each alert stays up on a day that has several. |
 | `alertColorBy` | `null` | `"event"`: the National Weather Service's color for each kind of alert. `"severity"`: Extreme magenta, Severe red, Moderate orange, Minor yellow. `null`: the same as `colorBy` in MMM-NOAAAlerts. |
 | `showAlertTimes` | `true` | After the tag, when the alert is in effect that day: "all day", "from 10 pm", "until 7 am" or "4 am–7 pm" (or 24-hour times, by `timeFormat`). |
 | `showAlertSeverity` | `false` | Name the severity in the tag, e.g. "Wind Advisory (Moderate)". Makes the tags wider. |
