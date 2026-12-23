@@ -139,7 +139,7 @@ Module.register("MMM-WeatherDeluxe", {
 				}
 			}
 		} else if (notification === "INDOOR_TEMPERATURE") {
-			this.indoorTemperature = this.roundValue(payload);
+			this.indoorTemperature = String(payload); // rounded when shown, after converting; a string so that 0 shows too
 			this.updateDom(300);
 		} else if (notification === "INDOOR_HUMIDITY") {
 			this.indoorHumidity = this.roundValue(payload);
@@ -341,7 +341,7 @@ Module.register("MMM-WeatherDeluxe", {
 			function (value, type, valueUnit) {
 				let formattedValue;
 				if (type === "temperature") {
-					formattedValue = `${this.roundValue(WPWeatherUtils.convertTemp(value, this.config.tempUnits))}°`;
+					formattedValue = `${this.roundValue(WPWeatherUtils.convertTemp(parseFloat(value), this.config.tempUnits))}°`;
 					if (this.config.degreeLabel) {
 						if (this.config.tempUnits === "metric") {
 							formattedValue += "C";
@@ -374,7 +374,7 @@ Module.register("MMM-WeatherDeluxe", {
 		 */
 		this.nunjucksEnvironment().addFilter("wdTemp", (value, which = "first", label = false) => {
 			const units = which === "second" ? WPWeatherUtils.otherTempUnits(this.config.tempUnits) : this.config.tempUnits;
-			let text = `${this.roundValue(WPWeatherUtils.convertTemp(value, units))}°`;
+			let text = `${this.roundValue(WPWeatherUtils.convertTemp(parseFloat(value), units))}°`;
 			if (label || this.config.degreeLabel) text += units === "imperial" ? "F" : "C";
 			return text;
 		});

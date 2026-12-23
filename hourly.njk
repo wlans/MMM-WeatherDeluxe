@@ -11,10 +11,10 @@
                     <span class="wi weathericon wi-{{ hour.weatherType }}"></span>
                 </td>
                 <td class="align-right bright">
-                    {{ hour.temperature | roundValue | unit("temperature") }}
+                    {{ hour.temperature | unit("temperature") }}
                 </td>
                 {% if config.bothUnits %}
-                    <td class="align-right dimmed both-second">{{ hour.temperature | roundValue | wdTemp("second") }}</td>
+                    <td class="align-right dimmed both-second">{{ hour.temperature | wdTemp("second") }}</td>
                 {% endif %}
                 {% if config.showUVIndex %}
                     <td class="align-right bright uv-index">

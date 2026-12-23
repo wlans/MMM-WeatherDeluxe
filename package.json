@@ -16,6 +16,6 @@
     "barometer"
   ],
   "scripts": {
-    "test": "node --test test/pressuretendency.test.js test/condition.test.js"
+    "test": "node --test test/pressuretendency.test.js test/condition.test.js test/temperature.test.js"
   }
 }

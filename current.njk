@@ -55,7 +55,7 @@
                     {% if config.showIndoorTemperature and indoor.temperature %}
                             <sup class="small" style="position: relative; display: block; text-align: left;">
                                     <span>
-                                        {{ indoor.temperature | roundValue | unit("temperature") | decimalSymbol }}
+                                        {{ indoor.temperature | unit("temperature") | decimalSymbol }}
                                     </span>
                             </sup>
                     {% endif %}
@@ -70,9 +70,9 @@
         {% endif %}
         <span class="light wi weathericon{{ current.weatherType | wdIconClasses(config.animateIcons, current.weatherCode) }}">{{ current.weatherType | wdIconInner(config.animateIcons, current.weatherCode) | safe }}</span>
         {% if config.bothUnits %}
-            <span class="light bright">{{ current.temperature | roundValue | wdTemp("first", true) | decimalSymbol }}</span><span class="both-divider"></span><span class="light bright">{{ current.temperature | roundValue | wdTemp("second", true) | decimalSymbol }}</span>
+            <span class="light bright">{{ current.temperature | wdTemp("first", true) | decimalSymbol }}</span><span class="both-divider"></span><span class="light bright">{{ current.temperature | wdTemp("second", true) | decimalSymbol }}</span>
         {% else %}
-            <span class="light bright">{{ current.temperature | roundValue | unit("temperature") | decimalSymbol }}</span>
+            <span class="light bright">{{ current.temperature | unit("temperature") | decimalSymbol }}</span>
         {% endif %}
         {% if config.showHumidity === "temp" %}
             <span class="medium bright">{{ humidity() }}</span>
@@ -92,9 +92,9 @@
                         {{ humidity() }}
                     {% endif %}
                     {% if config.bothUnits %}
-                        {{ "FEELS" | translate({DEGREE: (current.feelsLike() | roundValue | wdTemp("first", true) | decimalSymbol) + " · " + (current.feelsLike() | roundValue | wdTemp("second", true) | decimalSymbol) }) }}
+                        {{ "FEELS" | translate({DEGREE: (current.feelsLike() | wdTemp("first", true) | decimalSymbol) + " · " + (current.feelsLike() | wdTemp("second", true) | decimalSymbol) }) }}
                     {% else %}
-                        {{ "FEELS" | translate({DEGREE: current.feelsLike() | roundValue | unit("temperature") | decimalSymbol }) }}
+                        {{ "FEELS" | translate({DEGREE: current.feelsLike() | unit("temperature") | decimalSymbol }) }}
                     {% endif %}
                 </span>
                 <br />
