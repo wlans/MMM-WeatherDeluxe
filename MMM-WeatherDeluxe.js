@@ -65,6 +65,7 @@ Module.register("MMM-WeatherDeluxe", {
 		showAlerts: false, // forecast only: tag each day with its weather alerts; needs MMM-NOAAAlerts on the mirror
 		alertRotateInterval: 4000, // ms each alert stays up on a day that has several
 		alertColorBy: null, // "event" or "severity"; null: the same as MMM-NOAAAlerts
+		showAlertTimes: true, // when the alert is in effect that day: "all day", "from 10 pm", "4 am–7 pm"
 		showAlertSeverity: false // name the severity in the tag: "Wind Advisory (Moderate)"
 	},
 
@@ -173,9 +174,16 @@ Module.register("MMM-WeatherDeluxe", {
 	alertsFor (weather) {
 		if (!this.showsAlerts() || !weather?.date) return [];
 		const [year, month, day] = [weather.date.year(), weather.date.month(), weather.date.date()];
-		return WPDayAlerts.forDay(this.alerts, new Date(year, month, day), new Date(year, month, day + 1)).map((alert) => {
+		const [start, end] = [new Date(year, month, day), new Date(year, month, day + 1)];
+		return WPDayAlerts.forDay(this.alerts, start, end).map((alert) => {
 			const color = WPDayAlerts.color(alert, this.config.alertColorBy);
-			return { event: alert.event, severity: alert.severity, color, textColor: WPDayAlerts.textColor(color) };
+			return {
+				event: alert.event,
+				severity: alert.severity,
+				time: this.config.showAlertTimes ? WPDayAlerts.timeText(alert, start, end, this.config.timeFormat) : "",
+				color,
+				textColor: WPDayAlerts.textColor(color)
+			};
 		});
 	},
 

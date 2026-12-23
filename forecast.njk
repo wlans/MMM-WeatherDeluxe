@@ -36,7 +36,7 @@
                         {% if dayAlerts.length %}
                             <div class="day-alerts">
                                 {% for alert in dayAlerts %}
-                                    <span class="day-alert{% if loop.index0 == alertStep % dayAlerts.length %} active{% endif %}"><span class="alert-tag" style="background-color: {{ alert.color }}; color: {{ alert.textColor }}">{{ alert.event }}{% if config.showAlertSeverity and alert.severity and alert.severity != "Unknown" %} ({{ alert.severity }}){% endif %}</span>{% if dayAlerts.length > 1 %}<span class="dimmed alert-count">{{ loop.index }}/{{ dayAlerts.length }}</span>{% endif %}</span>
+                                    <span class="day-alert{% if loop.index0 == alertStep % dayAlerts.length %} active{% endif %}"><span class="alert-tag" style="background-color: {{ alert.color }}; color: {{ alert.textColor }}">{{ alert.event }}{% if config.showAlertSeverity and alert.severity and alert.severity != "Unknown" %} ({{ alert.severity }}){% endif %}</span>{% if alert.time %}<span class="alert-time">{{ alert.time }}</span>{% endif %}{% if dayAlerts.length > 1 %}<span class="dimmed alert-count">{{ loop.index }}/{{ dayAlerts.length }}</span>{% endif %}</span>
                                 {% endfor %}
                             </div>
                         {% endif %}

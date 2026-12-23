@@ -121,6 +121,7 @@
   border-radius: 4px;
 }
 
+.MMM-WeatherDeluxe .alert-time,
 .MMM-WeatherDeluxe .alert-count {
   padding-left: 0.5em;
 }
