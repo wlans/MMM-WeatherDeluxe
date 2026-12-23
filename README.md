@@ -59,6 +59,16 @@ All options of the built-in weather module work the same. Added options:
 | `pressureOnly` | `false` | Show only the pressure line. |
 | `animateIcons` | `false` | Animate the big icon of `type: "current"` as a little sky (see below). Forecast and hourly lists keep still icons. |
 | `cloudSpeed` | `1` | How fast clouds and fog float across. `1`: a near cloud takes about 33 s to cross. `2` twice as fast, `0.5` half, `0.33` phosphor's own slower pace. |
+| `showAlerts` | `false` | Forecast only: tag each day with the weather alerts in effect on it (see below). |
+| `alertRotateInterval` | `4000` | Milliseconds each alert stays up on a day that has several. |
+| `alertColorBy` | `null` | `"event"`: the National Weather Service's color for each kind of alert. `"severity"`: Extreme magenta, Severe red, Moderate orange, Minor yellow. `null`: the same as `colorBy` in MMM-NOAAAlerts. |
+| `showAlertSeverity` | `false` | Name the severity in the tag, e.g. "Wind Advisory (Moderate)". Makes the tags wider. |
+
+## Alerts on the forecast days
+
+With `type: "forecast"` and `showAlerts: true`, each day shows a tag for the NOAA alerts in effect at some time on it. A day with several fades from one to the next, most serious first, with a small count ("1/3"). The column is there only while a day on the list has an alert. With `fade` on, a day with an alert stays at full brightness, so the alert can be read.
+
+The alerts come from [MMM-NOAAAlerts](https://github.com/wlans/MMM-NOAAAlerts), which has to be on the mirror too, in a version that sends `NOAA_ALERTS_UPDATED`. Set its `APIURL` to the same place as this module's `lat` and `lon`. For an alert without an end time, the time its notice expires is used, so a long one (often a flood warning) may not show on every day it lasts.
 
 ## Icon animations
 

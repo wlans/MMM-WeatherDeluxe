@@ -8,17 +8,19 @@
             <tr class="both-units-head">
                 <td></td>
                 <td></td>
+                {% if hasAlerts %}<td></td>{% endif %}
                 <td colspan="2">°{{ firstLetter }} low · high</td>
                 <td colspan="2" class="both-second">°{{ secondLetter }} low · high</td>
             </tr>
         {% endif %}
         {% if config.ignoreToday %}
-            {% set forecast = forecast.splice(1) %}
+            {% set forecast = forecast.slice(1) %}
         {% endif %}
         {% set forecast = forecast.slice(0, numSteps) %}
         {% for f in forecast %}
+            {% set dayAlerts = f | wdAlerts %}
             <tr {% if config.colored %}class="colored"{% endif %}
-                {% if config.fade %}style="opacity: {{ currentStep | opacity(numSteps) }};"{% endif %}>
+                {% if config.fade and not dayAlerts.length %}style="opacity: {{ currentStep | opacity(numSteps) }};"{% endif %}>
                 {% if (currentStep == 0) and config.ignoreToday == false and config.absoluteDates == false %}
                     <td class="day">{{ "TODAY" | translate }}</td>
                 {% elif (currentStep == 1) and config.ignoreToday == false and config.absoluteDates == false %}
@@ -29,6 +31,17 @@
                 <td class="bright weather-icon">
                     <span class="wi weathericon wi-{{ f.weatherType }}"></span>
                 </td>
+                {% if hasAlerts %}
+                    <td class="alerts">
+                        {% if dayAlerts.length %}
+                            <div class="day-alerts">
+                                {% for alert in dayAlerts %}
+                                    <span class="day-alert{% if loop.index0 == alertStep % dayAlerts.length %} active{% endif %}"><span class="alert-tag" style="background-color: {{ alert.color }}; color: {{ alert.textColor }}">{{ alert.event }}{% if config.showAlertSeverity and alert.severity and alert.severity != "Unknown" %} ({{ alert.severity }}){% endif %}</span>{% if dayAlerts.length > 1 %}<span class="dimmed alert-count">{{ loop.index }}/{{ dayAlerts.length }}</span>{% endif %}</span>
+                                {% endfor %}
+                            </div>
+                        {% endif %}
+                    </td>
+                {% endif %}
                 {% if config.bothUnits %}
                     {# low, then high, in each units #}
                     <td class="align-right min-temp">{{ f.minTemperature | wdTemp("first") | decimalSymbol }}</td>

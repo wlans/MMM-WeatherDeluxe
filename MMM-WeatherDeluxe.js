@@ -1,4 +1,4 @@
-/* global WPWeatherProvider, WPWeatherUtils, WPPressureTendency, formatTime, performWebRequest */
+/* global WPWeatherProvider, WPWeatherUtils, WPPressureTendency, WPDayAlerts, formatTime, performWebRequest */
 
 Module.register("MMM-WeatherDeluxe", {
 	// Default module config.
@@ -61,7 +61,11 @@ Module.register("MMM-WeatherDeluxe", {
 		showPressureRapid: true, // flag "rising rapidly" / "falling rapidly" (US rule: 2.03 hPa, 0.06 inHg, or more in the last hour)
 		pressureOnly: false, // with type "current": show only the pressure line
 		animateIcons: false, // true: animate the big icon of type "current" (forecast and hourly lists stay still)
-		cloudSpeed: 1 // how fast clouds and fog float across: 1 default (near clouds cross in about 33 s), 2 twice as fast, 0.5 half
+		cloudSpeed: 1, // how fast clouds and fog float across: 1 default (near clouds cross in about 33 s), 2 twice as fast, 0.5 half
+		showAlerts: false, // forecast only: tag each day with its weather alerts; needs MMM-NOAAAlerts on the mirror
+		alertRotateInterval: 4000, // ms each alert stays up on a day that has several
+		alertColorBy: null, // "event" or "severity"; null: the same as MMM-NOAAAlerts
+		showAlertSeverity: false // name the severity in the tag: "Wind Advisory (Moderate)"
 	},
 
 	// Module properties.
@@ -70,6 +74,10 @@ Module.register("MMM-WeatherDeluxe", {
 	// Can be used by the provider to display location of event if nothing else is specified
 	firstEvent: null,
 
+	// The alerts from MMM-NOAAAlerts, and how many times the tags have rotated.
+	alerts: [],
+	alertStep: 0,
+
 	// Define required scripts.
 	getStyles () {
 		return ["font-awesome.css", "weather-icons.css", this.file("MMM-WeatherDeluxe.css")];
@@ -77,7 +85,7 @@ Module.register("MMM-WeatherDeluxe", {
 
 	// Return the scripts that are necessary for the weather module.
 	getScripts () {
-		return ["moment.js", this.file("compat.js"), this.file("weatherutils.js"), this.file("pressuretendency.js"), this.file("weatherobject.js"), this.file("providers/overrideWrapper.js"), this.file("weatherprovider.js"), "suncalc.js", this.file(`providers/${this.config.weatherProvider.toLowerCase()}.js`)];
+		return ["moment.js", this.file("compat.js"), this.file("weatherutils.js"), this.file("pressuretendency.js"), this.file("dayalerts.js"), this.file("weatherobject.js"), this.file("providers/overrideWrapper.js"), this.file("weatherprovider.js"), "suncalc.js", this.file(`providers/${this.config.weatherProvider.toLowerCase()}.js`)];
 	},
 
 	// Override getHeader method.
@@ -120,6 +128,10 @@ Module.register("MMM-WeatherDeluxe", {
 		// Add custom filters
 		this.addFilters();
 
+		if (this.showsAlerts()) {
+			setInterval(() => this.rotateAlerts(), Math.max(1000, Number(this.config.alertRotateInterval) || 4000));
+		}
+
 		// Schedule the first update.
 		this.scheduleUpdate(this.config.initialLoadDelay);
 	},
@@ -146,6 +158,35 @@ Module.register("MMM-WeatherDeluxe", {
 			this.updateDom(300);
 		} else if (notification === "CURRENT_WEATHER_OVERRIDE" && this.config.allowOverrideNotification) {
 			this.weatherProvider.notificationReceived(payload);
+		} else if (notification === "NOAA_ALERTS_UPDATED" && this.showsAlerts()) {
+			this.alerts = Array.isArray(payload?.alerts) ? payload.alerts : [];
+			// Before the forecast is in, its own redraw shows them (see fetchPressure).
+			if (this.weatherProvider.weatherForecast()) this.updateDom(0);
+		}
+	},
+
+	showsAlerts () {
+		return this.config.showAlerts && ["daily", "forecast"].includes(this.config.type.toLowerCase());
+	},
+
+	// The alerts for one forecast day, ready for the template.
+	alertsFor (weather) {
+		if (!this.showsAlerts() || !weather?.date) return [];
+		const [year, month, day] = [weather.date.year(), weather.date.month(), weather.date.date()];
+		return WPDayAlerts.forDay(this.alerts, new Date(year, month, day), new Date(year, month, day + 1)).map((alert) => {
+			const color = WPDayAlerts.color(alert, this.config.alertColorBy);
+			return { event: alert.event, severity: alert.severity, color, textColor: WPDayAlerts.textColor(color) };
+		});
+	},
+
+	// Fade every day that has several alerts on to its next one.
+	rotateAlerts () {
+		this.alertStep++;
+		const root = document.getElementById(this.identifier);
+		if (!root) return;
+		for (const stack of root.querySelectorAll(".day-alerts")) {
+			const tags = [...stack.children];
+			tags.forEach((tag, i) => tag.classList.toggle("active", i === this.alertStep % tags.length));
 		}
 	},
 
@@ -174,8 +215,13 @@ Module.register("MMM-WeatherDeluxe", {
 		// Skip some hourly forecast entries if configured
 		const hourlyData = this.weatherProvider.weatherHourly()?.filter((e, i) => (i + 1) % this.config.hourlyForecastIncrements === this.config.hourlyForecastIncrements - 1);
 
+		// The alerts column is there only while a day on the list has an alert.
+		const shownDays = (forecastData ?? []).slice(this.config.ignoreToday ? 1 : 0).slice(0, this.config.maxNumberOfDays);
+
 		return {
 			config: this.config,
+			hasAlerts: shownDays.some((day) => this.alertsFor(day).length > 0),
+			alertStep: this.alertStep,
 			current: currentData,
 			pressure: pressureData,
 			forecast: forecastData,
@@ -385,6 +431,7 @@ Module.register("MMM-WeatherDeluxe", {
 		// bothUnits: the pressure number, and the units' name, in the first or second units.
 		this.nunjucksEnvironment().addFilter("wdPressure", (hPa, which = "first") => WPWeatherUtils.pressureNumber(hPa, which === "second" ? WPWeatherUtils.otherPressureUnits(this.config.pressureUnits) : this.config.pressureUnits));
 		this.nunjucksEnvironment().addFilter("wdPressureUnits", (which = "first") => (which === "second" ? WPWeatherUtils.otherPressureUnits(this.config.pressureUnits) : this.config.pressureUnits));
+		this.nunjucksEnvironment().addFilter("wdAlerts", (weather) => this.alertsFor(weather));
 		this.nunjucksEnvironment().addFilter("wdCondition", (weather) => WPWeatherUtils.conditionName(weather?.weatherCode, weather?.weatherType));
 		this.nunjucksEnvironment().addFilter("wdIconClasses", (type, animate, code) => WPWeatherUtils.iconClasses(type, Boolean(animate), code));
 		this.nunjucksEnvironment().addFilter("wdIconInner", (type, animate, code) => WPWeatherUtils.iconInner(type, Boolean(animate), this.config.cloudSpeed, code));

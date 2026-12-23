@@ -87,6 +87,44 @@
   border-left: 1px solid #333;
 }
 
+/* showAlerts: a day's alerts lie on top of each other, so the row keeps its size
+ * while they fade from one to the next. */
+.MMM-WeatherDeluxe .alerts {
+  padding-right: 20px;
+  text-align: left;
+  vertical-align: middle;
+}
+
+.MMM-WeatherDeluxe .day-alerts {
+  display: grid;
+  justify-items: start;
+}
+
+.MMM-WeatherDeluxe .day-alert {
+  grid-area: 1 / 1;
+  font-size: 70%;
+  line-height: 1.5;
+  white-space: nowrap;
+  opacity: 0;
+  transition: opacity 0.25s linear;
+}
+
+/* The next one comes in once the last one is gone. */
+.MMM-WeatherDeluxe .day-alert.active {
+  opacity: 1;
+  transition-delay: 0.25s;
+}
+
+.MMM-WeatherDeluxe .alert-tag {
+  display: inline-block;
+  padding: 0 0.5em;
+  border-radius: 4px;
+}
+
+.MMM-WeatherDeluxe .alert-count {
+  padding-left: 0.5em;
+}
+
 /* showCondition: the weather's name in capitals, as phosphor shows it (DRIZZLE).
  * For normal case, put .MMM-WeatherDeluxe .condition { text-transform: none; }
  * in custom.css. */
